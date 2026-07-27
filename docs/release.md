@@ -58,11 +58,14 @@ make check
 
 Equivalent expanded commands:
 
+<!-- markdownlint-disable MD013 -->
+
 ```bash
 cd renderer-vue
-bun install
+bun install --frozen-lockfile
 bun run typecheck
-bun run test
+bun run lint
+bun run coverage
 bun run build
 bun audit
 
@@ -70,19 +73,31 @@ cd ..
 cargo audit
 cargo +1.91 check --workspace --all-targets --locked
 cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+python3 -m unittest discover -s benchmarks/token-ab -p 'test_*.py'
+cargo llvm-cov \
+  --workspace \
+  --all-targets \
+  --locked \
+  --summary-only \
+  --fail-under-lines 80 \
+  --fail-under-functions 80
 ./scripts/check-workflows.sh
 ./scripts/verify-release.sh
 ```
 
-The release binary should include `generated/renderer.js` and
-`generated/renderer.css` through `include_str!`; no runtime `node_modules` are
-needed. `scripts/verify-release.sh` builds the release binary, validates bundled
-schemas as JSON, validates all examples, normalizes/plans an example, and renders
+<!-- markdownlint-enable MD013 -->
+
+The release binary should include `generated/renderer-lite.js`,
+`generated/renderer.js`, and `generated/renderer.css` through `include_str!`; no
+runtime `node_modules` are needed. `scripts/verify-release.sh` builds the release
+binary, verifies manifest/binary/tag version agreement, validates bundled
+schemas as JSON and all examples, then normalizes/plans an example and renders
 HTML/static HTML smoke artifacts. `make check` also enforces raw/gzip renderer
-budgets, a measured browser chart-readiness threshold, and a self-test of the
-distribution artifact verifier.
+budgets, Rust and Vue coverage thresholds, a measured browser chart-readiness
+threshold, v1 lite-bundle mounting, and a self-test of the distribution artifact
+verifier.
 
 ## Tag release
 

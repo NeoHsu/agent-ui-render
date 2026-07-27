@@ -49,14 +49,14 @@ is bundled into the binary before release.
 ```text
 DEVELOPMENT / RELEASE TIME
 
-+----------------------------+      bun + Vite      +----------------------+
-| renderer-vue/src           | -------------------> | generated/renderer.* |
-| - AgentUiRenderer.vue      |                      | - renderer.js        |
-| - components/*.vue         |                      | - renderer.css       |
-| - agent-ui.css             |                      +----------+-----------+
-| - TypeScript helpers       |                                 |
-+----------------------------+                                 |
-                                                               | include_str!
++----------------------------+      bun + Vite      +------------------------+
+| renderer-vue/src           | -------------------> | generated/             |
+| - AgentUiRenderer.vue      |                      | - renderer-lite.js (v1) |
+| - components/*.vue         |                      | - renderer.js (Vega)    |
+| - agent-ui.css             |                      | - renderer.css          |
+| - TypeScript helpers       |                      +-----------+------------+
++----------------------------+                                  |
+                                                                | include_str!
                                                                v
                                                    +------------------------+
                                                    | release binary         |
@@ -139,7 +139,9 @@ INSTALLED USER RUNTIME                              +------------------------+
 | Vue handoff | `render vue` | Vue app build | Source handoff |
 
 The default HTML is not SSR. It embeds normalized payload JSON plus the bundled
-Vue renderer. For no-JS artifacts, use `render static-html`.
+Vue renderer. Reports without governed v2 chart views receive
+`renderer-lite.js`; reports containing v2 charts receive the full
+`renderer.js` Vega runtime. For no-JS artifacts, use `render static-html`.
 
 ## Source of truth
 

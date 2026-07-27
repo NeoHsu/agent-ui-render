@@ -56,10 +56,12 @@ repeatable contract for charts, tables, metrics, alerts, and markdown narrative.
 
 ## Measured token and cost efficiency
 
-A formal paired benchmark used `claude-sonnet-5` at medium effort across 10
-report cases, with three repetitions per configuration: 30 direct-HTML runs and
-30 `agent-ui-render` runs. Both configurations produced 30/30 artifacts that
-passed the same fact-preservation, structure, and headless-browser checks.
+The historical v0.1 baseline benchmark used `claude-sonnet-5` at medium effort
+across 10 report cases, with three repetitions per configuration: 30 direct-HTML
+runs and 30 `agent-ui-render` runs. Both configurations produced 30/30 artifacts
+that passed the same fact-preservation, structure, and headless-browser checks.
+The exact project commit was `ca173c9`; treat these numbers as a reproducible
+baseline rather than a fresh measurement of the current renderer and Skill.
 
 ![Mean Claude token composition per accepted artifact][benchmark-token-mix]
 
@@ -78,8 +80,11 @@ caching and the single repair call required by each configuration.
 ![Mean measured API cost per accepted artifact][benchmark-cost]
 
 The benchmark also reduced mean model duration from 37.25 seconds to 3.82
-seconds. See the [formal benchmark report][benchmark-report] for the complete
-method, caveats, confidence intervals, and reproducible harness.
+seconds. See the [formal benchmark report][benchmark-report] and
+[machine-readable summary][benchmark-summary] for the complete method, caveats,
+confidence intervals, and reproducible harness. Fresh runs can publish sanitized
+aggregate evidence with `benchmarks/token-ab/run.py --publish-dir <directory>`;
+see the harness README for the required explicit spend envelope.
 
 ## Theme showcase
 
@@ -91,9 +96,8 @@ asking the agent to rewrite the UI.
 | ![Report Light][shot-light] | ![Executive Clean][shot-clean] | ![Technical Dark][shot-dark] |
 
 The showcase payload lives at
-`docs/assets/screenshots/markdown-brief.input.json`; regenerate any theme shot
-by switching its `theme` value, rendering HTML, and capturing a 1600x1800
-headless-browser screenshot.
+`docs/assets/screenshots/markdown-brief.input.json`; regenerate all three shots
+from the same source and renderer commit with `make showcase-screenshots`.
 
 ## Install
 
@@ -343,8 +347,9 @@ validated as safe CSS color literals before render output is written.
 
 ```bash
 make setup      # install renderer dependencies
-make generate   # build generated/renderer.js and generated/renderer.css
+make generate   # build full/lite renderer JS plus shared CSS
 make test       # run renderer and Rust tests
+make coverage   # enforce Rust and Vue coverage thresholds
 make msrv       # check all Rust targets with Rust 1.91
 make workflow-check   # validate workflow syntax and Action pins
 make performance-check # enforce renderer raw/gzip budgets
@@ -356,16 +361,18 @@ make check            # run release-quality checks
 Build/runtime architecture:
 
 ```text
-+--------------------------+     bun + Vite      +-------------------------+
-| renderer-vue/src         | ------------------> | generated/renderer.*    |
-| Vue + CSS + TS sources   |                     | JS/CSS release assets   |
-+--------------------------+                     +------------+------------+
++--------------------------+     bun + Vite      +---------------------------+
+| renderer-vue/src         | ------------------> | generated/               |
+| Vue + CSS + TS sources   |                     | renderer-lite.js (v1)    |
++--------------------------+                     | renderer.js (v2/Vega)    |
+                                                 | renderer.css             |
+                                                 +-------------+-------------+
                                                                |
                                                                | include_str!
                                                                v
                                                   +-------------------------+
                                                   | agent-ui-render binary  |
-                                                  | no Node/Bun at runtime  |
+                                                  | selects smallest bundle |
                                                   +-------------------------+
 ```
 
@@ -393,6 +400,7 @@ Build/runtime architecture:
 
 [claude-html]: https://claude.com/blog/using-claude-code-the-unreasonable-effectiveness-of-html
 [benchmark-report]: benchmarks/token-ab/results/formal-sonnet-5.md
+[benchmark-summary]: benchmarks/token-ab/results/formal-sonnet-5.summary.json
 [benchmark-token-mix]: docs/assets/benchmarks/token-composition.svg
 [benchmark-complexity]: docs/assets/benchmarks/output-savings-by-complexity.svg
 [benchmark-cost]: docs/assets/benchmarks/api-cost.svg

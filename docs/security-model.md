@@ -118,9 +118,10 @@ attributes remain outside the payload contract.
 
 Rich and static HTML include a hash-based CSP meta policy. Inline scripts and
 styles must match generated SHA-256 hashes, external connections are blocked,
-and object, base, form, and worker sources are disabled. The rich renderer keeps
-`'unsafe-eval'` only because Vega compiles trusted Rust-generated expressions;
-raw Vega expressions remain outside the payload contract.
+and object, base, form, and worker sources are disabled. The full v2 renderer
+keeps `'unsafe-eval'` only because Vega compiles trusted Rust-generated
+expressions; the v1 lite renderer omits it. Raw Vega expressions remain outside
+the payload contract.
 
 ## Release gates
 
@@ -131,8 +132,8 @@ raw Vega expressions remain outside the payload contract.
               |
               v
 +-----------------------------+
-| Vue typecheck, tests, build |
-| generated asset drift check |
+| Vue typecheck, coverage,    |
+| build + asset drift check   |
 +-------------+---------------+
               |
               v
@@ -152,7 +153,7 @@ raw Vega expressions remain outside the payload contract.
               |
               v
 +-----------------------------+
-| cargo test --workspace      |
+| Rust tests + coverage gate  |
 +-------------+---------------+
               |
               v

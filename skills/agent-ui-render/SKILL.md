@@ -3,19 +3,15 @@ name: agent-ui-render
 description: >-
   Create governed renderable agent UI payloads and previews from data or
   analysis. Use whenever the user asks for a dashboard, chart, table, metric
-  cards, visual/data report, structured UI payload, Vue component preview, or
-  static HTML preview, or says "render this analysis", "show this as UI",
-  "dashboard", "chart", "table", "metric card", "structured UI", or in Chinese
-  「儀表板」「圖表」「表格」「報表」「指標卡」「資料視覺化」「渲染成 UI」
-  「視覺化報告」. When the `agent-ui-render` CLI or this repository is
-  available, this skill supersedes hand-authored chart/dashboard code: the
-  deliverable is a validated compact JSON payload rendered by the CLI, never
-  hand-written UI. The model authors compact JSON with `version: 1` for semantic
-  report views or `version: 2` for explicit governed chart families; the
-  bundled zero-install `agent-ui-render` CLI validates, normalizes, and renders
-  previews. Do not use this skill for arbitrary frontend implementation,
-  CSS/layout work, or hand-written renderer code.
-compatibility: Requires the `agent-ui-render` binary (on PATH, or built at `target/release/` in this repo). No Node/Bun/npm is required at runtime.
+  card, data visualization, visual/data report, structured UI payload, Vue
+  handoff, static HTML preview, "render this analysis", "show this as UI", or in
+  Chinese 「儀表板」「圖表」「表格」「報表」「指標卡」「資料視覺化」「渲染成 UI」
+  「視覺化報告」. When the `agent-ui-render` CLI or this repository is available,
+  supersede hand-authored chart/dashboard UI: author compact JSON (`version: 1`
+  semantic views; `version: 2` explicit governed charts), validate it, and render
+  with the zero-install CLI. Never hand-write the UI. Do not use for arbitrary
+  frontend implementation, CSS/layout work, or renderer code.
+compatibility: Requires the `agent-ui-render` binary (on PATH, or built at `target/release/` in this repo). CLI HTML/static rendering needs no Node/Bun/npm; consuming a Vue handoff requires normal Vue build tooling.
 ---
 
 # Agent UI Render
@@ -120,9 +116,7 @@ type CompactReport = {
   version: 1;
   t?: string;       // title
   s?: string;       // summary
-  theme?: "report-light" | "technical-dark" | "executive-clean";
-  density?: "comfortable" | "compact";
-  emphasis?: "strong" | "subtle";
+  // Optional presentation fields are defined in references/ui-input.md.
   d?: DatasetTuple[];
   m?: MetricTuple[];
   i?: string[];       // key insights
@@ -210,9 +204,11 @@ c critical
 1. Extract facts and intent. Do not invent rows, metrics, units, or business
    meaning.
 2. Put reusable tabular data under `d` with `[id, columns, rows]` by default.
-3. Stay on version 1 for semantic `t`/`b`/`d`/`p`/`s`/`r` views. Switch to
-   version 2 only when the requested chart needs an explicit opcode from
-   `references/charts-v2.md`.
+3. Stay on version 1 for semantic `t`/`b`/`d`/`p`/`s`/`r` views. This keeps
+   semantic-only HTML on the smaller lite renderer. Switch to version 2 only
+   when the requested chart needs an explicit opcode from
+   `references/charts-v2.md`; advanced v2 chart tuples opt into the full bundled
+   Vega runtime.
 4. Add metrics in `m` (an optional fifth tuple entry carries a
    period-over-period delta), key takeaways in `i`, assumptions in `as`,
    concise summary in `s`, and caveats in `a`.

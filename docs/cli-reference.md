@@ -76,7 +76,8 @@ agent-ui-render plan input.json spec.json
 ```
 
 Outputs a canonical UI spec with `schema: "ui.spec"` and the same version as
-the compact input.
+the compact input. Its `blocks` array follows the renderer order: alerts,
+metrics, insights, markdown, views, then assumptions.
 
 ## `render html`
 

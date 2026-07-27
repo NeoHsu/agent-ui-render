@@ -84,7 +84,8 @@ Actions:
 Symptoms:
 
 - Input is too large.
-- Too many datasets, dictionaries, rows, cells, metrics, views, alerts, diagnostics, or markdown sections.
+- Too many datasets, dictionaries, rows, cells, metrics, views, alerts,
+  diagnostics, or markdown sections.
 - Total rows or cells exceed the cross-dataset budget.
 - Render warns about generated HTML size or rejects the hard output-size limit.
 
@@ -104,7 +105,8 @@ Actions:
 Symptoms:
 
 - Rust build fails on embedded assets.
-- HTML render cannot include `generated/renderer.js` or `generated/renderer.css`.
+- HTML render cannot include `generated/renderer-lite.js`,
+  `generated/renderer.js`, or `generated/renderer.css`.
 
 Actions:
 
@@ -145,7 +147,7 @@ unmanaged, move it aside or review it before deliberately passing `--force`.
 
 ## Development failures
 
-### Bun, Rust, actionlint, or cargo-audit is missing
+### Bun, Rust, actionlint, cargo-audit, or cargo-llvm-cov is missing
 
 Actions:
 
@@ -153,6 +155,7 @@ Actions:
 mise install
 make setup
 cargo install cargo-audit --locked
+cargo install cargo-llvm-cov --version 0.8.7 --locked
 ```
 
 ### Generated asset drift in CI

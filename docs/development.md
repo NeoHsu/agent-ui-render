@@ -7,6 +7,7 @@ This guide is for maintainers and coding agents modifying this repository.
 ```bash
 mise install
 rustup toolchain install 1.91 --profile minimal
+cargo install cargo-llvm-cov --version 0.8.7 --locked
 make setup
 make generate
 make dev
@@ -16,14 +17,15 @@ Stable task entry points:
 
 ```text
 make setup          install renderer dependencies
-make generate       build generated/renderer.js and generated/renderer.css
-make performance-check enforce renderer bundle size budgets
+make generate       build full/lite renderer JS plus shared CSS
+make performance-check enforce full and lite renderer budgets
 make dist-smoke-check self-test archive and installer verification
 make dev            build assets and run CLI help from source
 make typecheck      run Vue and Rust type checks
 make msrv           check all Rust targets with Rust 1.91
-make lint           run typecheck, rustfmt check, and clippy
-make test           build assets and run renderer and Rust tests
+make lint           run typecheck, Biome, rustfmt check, and clippy
+make test           run renderer, Rust, and benchmark harness tests
+make coverage       enforce Rust and Vue coverage thresholds
 make audit          run Cargo and Bun dependency audits
 make docs-check     check docs/cli-reference.md against CLI --help output
 make examples-check validate markdown payload examples against the CLI
@@ -31,7 +33,8 @@ make workflow-check validate workflow syntax and immutable Action pins
 make check          run release-quality local checks
 make verify-release run release binary smoke verification
 make visual-smoke   build visual smoke artifacts
-make interaction-smoke exercise tooltip and selection UX in headless Chrome
+make showcase-screenshots regenerate the three README theme screenshots
+make interaction-smoke exercise rich/lite renderer UX in headless Chrome
 ```
 
 Capture the tooltip, click, legend, brush, and zoom states during that smoke
@@ -44,14 +47,18 @@ INTERACTION_SCREENSHOT_DIR=target/visual-smoke/interactions make interaction-smo
 The interaction smoke uses `scripts/fixtures/interaction.config.json` by default
 so theme-token CSP hashes are exercised. Set `INTERACTION_CONFIG=` to test without
 a config, or point it at another trusted config. The smoke fails on serious or
-critical axe accessibility violations and on browser CSP errors. It also measures
-navigation-to-44-chart readiness against an 8,000 ms default budget; override it
-for controlled calibration with `INTERACTION_STARTUP_BUDGET_MS`.
+critical axe accessibility violations and on browser CSP errors. It also verifies
+that v1 HTML mounts with the lite bundle, checks long-text mobile containment, and
+measures navigation-to-44-chart readiness against an 8,000 ms default budget;
+override it for controlled calibration with `INTERACTION_STARTUP_BUDGET_MS`.
 
-`make performance-check` limits `generated/renderer.js` to 925,000 raw bytes and
-320,000 gzip bytes. Controlled experiments may override
-`RENDERER_JS_RAW_BUDGET_BYTES` or `RENDERER_JS_GZIP_BUDGET_BYTES`; budget increases
-should be reviewed with the corresponding measured bundle delta.
+`make performance-check` limits the v2/Vega `generated/renderer.js` bundle to
+1,000,000 raw and 350,000 gzip bytes, and the v1 `generated/renderer-lite.js`
+bundle to 125,000 raw and 45,000 gzip bytes. Controlled experiments may override
+`RENDERER_JS_RAW_BUDGET_BYTES`, `RENDERER_JS_GZIP_BUDGET_BYTES`,
+`RENDERER_LITE_JS_RAW_BUDGET_BYTES`, or
+`RENDERER_LITE_JS_GZIP_BUDGET_BYTES`. Review any increase with its measured delta;
+v1 output must not regress to embedding Vega.
 
 ## Documentation diagram style
 
@@ -103,12 +110,14 @@ project workflow docs; agents should be able to read the diagram in plain text.
 ```text
 DEVELOPMENT / RELEASE
 
-+-------------------------+      bun + Vite      +------------------------+
-| renderer-vue/src        | -------------------> | generated/renderer.*  |
-| Vue, CSS, TS sources    |                      | embedded JS/CSS       |
-+-------------------------+                      +-----------+------------+
-                                                             |
-                                                             | include_str!
++-------------------------+      bun + Vite      +-------------------------+
+| renderer-vue/src        | -------------------> | generated/              |
+| Vue, CSS, TS sources    |                      | renderer-lite.js (v1)   |
++-------------------------+                      | renderer.js (v2/Vega)   |
+                                                 | renderer.css            |
+                                                 +------------+------------+
+                                                              |
+                                                              | include_str!
                                                              v
                                                  +------------------------+
                                                  | agent-ui-render binary |
@@ -254,7 +263,7 @@ work complete.
 | Docs only                 | Inspect Markdown and diagrams            |
 | Payload/example           | validate plus one render command         |
 | Rust only                 | cargo test --workspace                   |
-| Vue renderer              | make generate plus make lint and test    |
+| Vue renderer              | make generate, lint, test, and coverage  |
 | Rust MSRV                 | make msrv                               |
 | Contract/security/release | make check                               |
 +---------------------------+------------------------------------------+

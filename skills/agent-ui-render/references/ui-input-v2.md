@@ -5,27 +5,16 @@ governed chart tuples. Use it only when v1 semantic views cannot represent the
 requested visualization.
 
 ```ts
-type CompactReportV2 = {
+type CompactReportV2 = Omit<CompactReportV1, "version" | "v"> & {
   version: 2;
-  t?: string;
-  s?: string;
-  theme?: "report-light" | "technical-dark" | "executive-clean";
-  density?: "comfortable" | "compact";
-  emphasis?: "strong" | "subtle";
-  d?: DatasetTuple[];
-  m?: MetricTuple[];
-  i?: string[];
-  as?: string[];
   v?: ViewV2[];
-  a?: AlertTuple[];
-  md?: MarkdownTuple[];
-  dict?: Record<string, string[]>;
 };
 ```
 
-Dataset, metric, insight, assumption, alert, markdown, dictionary, theme,
-density, and emphasis shapes are unchanged from v1. Read `dataset.md` before shaping data and
-`charts-v2.md` before using a v2 chart opcode.
+`CompactReportV1` is the contract in `ui-input.md`. Dataset, metric, insight,
+assumption, alert, markdown, dictionary, theme, density, and emphasis shapes are
+unchanged from v1. Read `dataset.md` before shaping data and `charts-v2.md`
+before using a v2 chart opcode.
 
 ## Example
 
