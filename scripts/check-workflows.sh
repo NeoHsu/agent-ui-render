@@ -27,4 +27,14 @@ if [[ -n "$unpinned" ]]; then
 	exit 1
 fi
 
-echo "OK: workflow syntax is valid and all Actions are pinned."
+RELEASE_WORKFLOW=.github/workflows/release.yml
+if ! grep -Fq "find artifacts -type f -print0" "$RELEASE_WORKFLOW"; then
+	echo "Release publishing must enumerate files recursively instead of passing artifact directories to gh release create." >&2
+	exit 1
+fi
+if grep -Eq 'gh release create .* artifacts/\*' "$RELEASE_WORKFLOW"; then
+	echo "Release publishing must not pass artifacts/* directly to gh release create." >&2
+	exit 1
+fi
+
+echo "OK: workflow syntax, Action pins, and release asset enumeration are valid."

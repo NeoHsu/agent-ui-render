@@ -46,7 +46,8 @@ jobs:
         run: |
           bun install --frozen-lockfile
           bun run typecheck
-          bun run test
+          bun run lint
+          bun run coverage
           bun run build
           bun audit
       - name: Ensure generated renderer assets are committed
@@ -59,8 +60,14 @@ jobs:
         run: cargo install cargo-audit --version 0.22.2 --locked
       - run: cargo audit
       - run: cargo fmt --all -- --check
-      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+      - name: Test benchmark publication tooling
+        run: python3 -m unittest discover -s benchmarks/token-ab -p 'test_*.py'
+      - name: Install cargo-llvm-cov
+        run: cargo install cargo-llvm-cov --version 0.8.7 --locked
+      - name: Enforce Rust coverage thresholds
+        run: cargo llvm-cov --workspace --all-targets --locked --summary-only --fail-under-lines 80 --fail-under-functions 80
       - name: Browser interaction smoke
         run: ./scripts/interaction-smoke.sh
       - name: Install actionlint

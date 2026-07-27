@@ -5,12 +5,12 @@ actionlint = "1.7.12"
 
 [tasks.vue-build]
 dir = "renderer-vue"
-run = "bun install && bun run typecheck && bun run build"
+run = "bun install --frozen-lockfile && bun run typecheck && bun run lint && bun run build"
 
 [tasks.vue-test]
 depends = ["vue-build"]
 dir = "renderer-vue"
-run = "bun run test"
+run = "bun run coverage"
 
 [tasks.msrv]
 run = "cargo +1.91 check --workspace --all-targets --locked"
@@ -23,12 +23,5 @@ depends = ["vue-build"]
 run = "./scripts/verify-release.sh"
 
 [tasks.test]
-depends = ["vue-test", "msrv"]
-run = [
-  "cargo audit",
-  "cd renderer-vue && bun audit",
-  "cargo fmt --all -- --check",
-  "cargo clippy --workspace --all-targets -- -D warnings",
-  "cargo test --workspace",
-  "./scripts/verify-release.sh",
-]
+depends = ["vue-build"]
+run = "make check"

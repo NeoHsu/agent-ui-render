@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev generate performance-check dist-smoke-check typecheck msrv lint test audit docs-check examples-check workflow-check check verify-release visual-smoke interaction-smoke clean
+.PHONY: help setup dev generate performance-check dist-smoke-check typecheck msrv lint test coverage audit docs-check examples-check workflow-check check verify-release visual-smoke showcase-screenshots interaction-smoke clean
 
 help: ## Show available project commands.
 	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z0-9_-]+:.*##/ {printf "%-16s %s\n", $$1, $$2}' Makefile
@@ -23,18 +23,25 @@ dist-smoke-check: ## Self-test archive and installer verification.
 
 typecheck: ## Run Vue and Rust type checks.
 	(cd renderer-vue && bun run typecheck)
-	cargo check --workspace --all-targets
+	cargo check --workspace --all-targets --locked
 
 msrv: ## Check all Rust targets with the declared minimum supported Rust version.
 	cargo +1.91 check --workspace --all-targets --locked
 
-lint: typecheck ## Run formatting and clippy checks.
+lint: typecheck ## Run Biome, rustfmt, and clippy checks.
+	(cd renderer-vue && bun run lint)
 	cargo fmt --all -- --check
-	cargo clippy --workspace --all-targets -- -D warnings
+	cargo clippy --workspace --all-targets --locked -- -D warnings
 
-test: generate ## Run renderer and Rust tests after embedded assets are current.
+test: generate ## Run renderer, Rust, and benchmark harness tests.
 	(cd renderer-vue && bun run test)
-	cargo test --workspace
+	cargo test --workspace --locked
+	python3 -m unittest discover -s benchmarks/token-ab -p 'test_*.py'
+
+coverage: generate ## Enforce Rust and Vue coverage thresholds.
+	@command -v cargo-llvm-cov >/dev/null 2>&1 || { echo "cargo-llvm-cov not found. Install with: cargo install cargo-llvm-cov --version 0.8.7 --locked"; exit 127; }
+	cargo llvm-cov --workspace --all-targets --locked --summary-only --fail-under-lines 80 --fail-under-functions 80
+	(cd renderer-vue && bun run coverage)
 
 audit: ## Run Rust and renderer dependency advisory checks.
 	@command -v cargo-audit >/dev/null 2>&1 || { echo "cargo-audit not found. Install with: cargo install cargo-audit --locked"; exit 127; }
@@ -50,13 +57,16 @@ examples-check: ## Validate markdown payload examples in docs/ and skills/ again
 workflow-check: ## Validate GitHub workflow syntax and immutable Action pins.
 	./scripts/check-workflows.sh
 
-check: generate performance-check dist-smoke-check audit lint msrv test docs-check examples-check workflow-check verify-release interaction-smoke ## Run the full local release-quality check suite.
+check: generate performance-check dist-smoke-check audit lint msrv test coverage docs-check examples-check workflow-check verify-release interaction-smoke ## Run the full local release-quality check suite.
 
 verify-release: generate ## Run release binary smoke verification.
 	./scripts/verify-release.sh
 
 visual-smoke: generate ## Build visual smoke HTML artifacts under target/visual-smoke/.
 	./scripts/visual-smoke.sh
+
+showcase-screenshots: ## Regenerate all README theme showcase screenshots.
+	./scripts/capture-theme-showcase.sh
 
 interaction-smoke: ## Exercise rich chart interactions in headless Chrome.
 	./scripts/interaction-smoke.sh

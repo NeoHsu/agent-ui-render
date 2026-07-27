@@ -73,11 +73,16 @@ jobs:
         run: |
           bun install --frozen-lockfile
           bun run typecheck
-          bun run test
+          bun run lint
+          bun run coverage
           bun run build
           bun audit
       - name: Ensure generated renderer assets are committed
         run: git diff --exit-code generated/ renderer-vue/src/
+      - name: Enforce renderer performance budgets
+        run: bun scripts/check-performance-budgets.ts
+      - name: Self-test release artifact smoke checks
+        run: python3 scripts/smoke-dist-artifacts.py self-test
       - name: Check declared Rust MSRV
         run: |
           rustup toolchain install 1.91.0 --profile minimal
@@ -86,8 +91,14 @@ jobs:
         run: cargo install cargo-audit --version 0.22.2 --locked
       - run: cargo audit
       - run: cargo fmt --all -- --check
-      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+      - name: Test benchmark publication tooling
+        run: python3 -m unittest discover -s benchmarks/token-ab -p 'test_*.py'
+      - name: Install cargo-llvm-cov
+        run: cargo install cargo-llvm-cov --version 0.8.7 --locked
+      - name: Enforce Rust coverage thresholds
+        run: cargo llvm-cov --workspace --all-targets --locked --summary-only --fail-under-lines 80 --fail-under-functions 80
       - name: Install actionlint
         run: go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
       - name: Check workflows, CLI docs, and payload examples
@@ -375,8 +386,9 @@ jobs:
           merge-multiple: true
       - name: Cleanup
         run: |
-          # Remove the granular manifests
-          rm -f artifacts/*-dist-manifest.json
+          # Remove the granular manifests regardless of artifact nesting.
+          find artifacts -type f -name '*-dist-manifest.json' -delete
+          find artifacts -type d -empty -delete
       - name: Create GitHub Release
         env:
           PRERELEASE_FLAG: "${{ fromJson(steps.host.outputs.manifest).announcement_is_prerelease && '--prerelease' || '' }}"
@@ -392,7 +404,12 @@ jobs:
           if [[ -n "$PRERELEASE_FLAG" ]]; then
             prerelease_args+=("$PRERELEASE_FLAG")
           fi
-          gh release create "$RELEASE_TAG" --target "$RELEASE_COMMIT" "${prerelease_args[@]}" --title "$ANNOUNCEMENT_TITLE" --notes-file "$RUNNER_TEMP/notes.txt" artifacts/*
+          mapfile -d '' release_assets < <(find artifacts -type f -print0)
+          if [[ ${#release_assets[@]} -eq 0 ]]; then
+            echo "No release assets were downloaded" >&2
+            exit 1
+          fi
+          gh release create "$RELEASE_TAG" --target "$RELEASE_COMMIT" "${prerelease_args[@]}" --title "$ANNOUNCEMENT_TITLE" --notes-file "$RUNNER_TEMP/notes.txt" "${release_assets[@]}"
 
   announce:
     needs:

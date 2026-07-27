@@ -70,11 +70,15 @@ def binary_from_zip(archive: Path) -> tuple[bytes, int]:
             path = safe_member_name(member.filename)
             mode = member.external_attr >> 16
             if stat.S_IFMT(mode) == stat.S_IFLNK:
-                raise ArtifactError(f"archive contains unexpected symlink: {member.filename}")
+                raise ArtifactError(
+                    f"archive contains unexpected symlink: {member.filename}"
+                )
             if not member.is_dir() and path.name == expected:
                 found.append((package.read(member), mode))
     if len(found) != 1:
-        raise ArtifactError(f"{archive} should contain exactly one {expected}, found {len(found)}")
+        raise ArtifactError(
+            f"{archive} should contain exactly one {expected}, found {len(found)}"
+        )
     return found[0]
 
 
@@ -93,7 +97,9 @@ def binary_from_tar(archive: Path) -> tuple[bytes, int]:
                     raise ArtifactError(f"could not read binary from {archive}")
                 found.append((source.read(), member.mode))
     if len(found) != 1:
-        raise ArtifactError(f"{archive} should contain exactly one {expected}, found {len(found)}")
+        raise ArtifactError(
+            f"{archive} should contain exactly one {expected}, found {len(found)}"
+        )
     return found[0]
 
 
@@ -188,7 +194,9 @@ def smoke_archives(paths: list[Path], execute_native: bool = True) -> None:
             execute_binary(data, mode, windows="windows" in archive.name)
             executed += 1
         LOGGER.info("archive smoke OK: %s (%s)", archive, target or "unknown target")
-    LOGGER.info("archive summary: %d checked, %d executed natively", len(archives), executed)
+    LOGGER.info(
+        "archive summary: %d checked, %d executed natively", len(archives), executed
+    )
 
 
 def parse_powershell(path: Path, require_powershell: bool) -> None:
@@ -221,20 +229,26 @@ def smoke_installers(paths: list[Path], require_powershell: bool = False) -> Non
     if not source_archives:
         raise ArtifactError("cargo-dist produced no global source archive")
     if not shell_installers or not powershell_installers:
-        raise ArtifactError("cargo-dist must produce both shell and PowerShell installers")
+        raise ArtifactError(
+            "cargo-dist must produce both shell and PowerShell installers"
+        )
     for path in source_archives:
         validate_archive_members(path)
         LOGGER.info("source archive paths OK: %s", path)
     for path in shell_installers:
         source = path.read_text()
         if "agent-ui-render" not in source:
-            raise ArtifactError(f"shell installer does not identify the package: {path}")
+            raise ArtifactError(
+                f"shell installer does not identify the package: {path}"
+            )
         subprocess.run(["bash", "-n", str(path)], check=True, timeout=30)
         LOGGER.info("shell installer syntax OK: %s", path)
     for path in powershell_installers:
         source = path.read_text(encoding="utf-8-sig")
         if "agent-ui-render" not in source:
-            raise ArtifactError(f"PowerShell installer does not identify the package: {path}")
+            raise ArtifactError(
+                f"PowerShell installer does not identify the package: {path}"
+            )
         parse_powershell(path, require_powershell)
         LOGGER.info("PowerShell installer syntax OK: %s", path)
 
@@ -304,6 +318,11 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     try:
         main()
-    except (ArtifactError, OSError, subprocess.SubprocessError, json.JSONDecodeError) as error:
+    except (
+        ArtifactError,
+        OSError,
+        subprocess.SubprocessError,
+        json.JSONDecodeError,
+    ) as error:
         LOGGER.error("dist artifact smoke failed: %s", error)
         raise SystemExit(1) from error
