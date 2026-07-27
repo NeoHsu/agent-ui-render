@@ -78,11 +78,11 @@ fn golden_normalize_and_plan_small_report() -> Result<(), Box<dyn Error>> {
                 }
             },
             "blocks": [
+                {"id": "alert_1", "type": "alert", "level": "info", "content": "Ready"},
                 {"id": "metric_revenue", "type": "metric", "label": "Revenue", "value": 120, "format": "currency", "unit": "USD"},
                 {"id": "markdown_1", "type": "markdown", "content": "**ok**", "title": "Notes"},
                 {"id": "chart_sales_trend_1", "type": "chart", "chart": "line", "data": "sales", "x": "month", "y": ["revenue"]},
-                {"id": "table_sales", "type": "table", "data": "sales"},
-                {"id": "alert_1", "type": "alert", "level": "info", "content": "Ready"}
+                {"id": "table_sales", "type": "table", "data": "sales"}
             ]
         })
     );

@@ -63,5 +63,15 @@
     "name": "raw markup remains escaped",
     "source": "<script>alert('unsafe')</script>",
     "expectedHtml": "<p>&lt;script&gt;alert(&#39;unsafe&#39;)&lt;/script&gt;</p>"
+  },
+  {
+    "name": "consecutive blockquote lines stay in one safe block",
+    "source": "> first line\n> second **line**",
+    "expectedHtml": "<blockquote><p>first line second <strong>line</strong></p></blockquote>"
+  },
+  {
+    "name": "semantic tokens may contain governed emphasis",
+    "source": "{warning: **verify** this}",
+    "expectedHtml": "<p><span class=\"semantic semantic-warning\"><strong>verify</strong> this</span></p>"
   }
 ]

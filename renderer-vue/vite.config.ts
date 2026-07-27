@@ -20,7 +20,7 @@ export default defineConfig({
 		rollupOptions: {
 			output: {
 				assetFileNames: (assetInfo: { names?: string[] }) =>
-					assetInfo.names?.some((name: string) => name.endsWith(".css"))
+					assetInfo.names?.some((name) => name.endsWith(".css"))
 						? "renderer.css"
 						: "[name][extname]",
 			},

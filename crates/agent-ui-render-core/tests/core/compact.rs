@@ -94,7 +94,10 @@ fn compact_v2_covers_non_geo_non_image_chart_families() -> Result<(), Box<dyn Er
     let spec = plan_ui_spec(&normalized);
     assert_eq!(spec["version"], domain::FORMAT_VERSION_V2);
     assert_schema_valid(&spec_validator, "v2 planned spec", &spec);
-    assert!(render_vue_html_shell(&normalized).contains("vega-chart"));
+    let rich_html = render_vue_html_shell(&normalized);
+    assert!(rich_html.contains("vega-chart"));
+    assert!(rich_html.contains("External Vega resource blocked"));
+    assert!(rich_html.contains("'unsafe-eval'"));
     assert!(render_static_html(&normalized).contains("Interactive line chart"));
 
     let compact_schema: Value = serde_json::from_str(COMPACT_V2_SCHEMA)?;

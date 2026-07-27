@@ -31,6 +31,7 @@ fi
 mkdir -p target/visual-smoke
 INPUT="${INTERACTION_INPUT:-examples/v2-chart-showcase.input.json}"
 HTML="${INTERACTION_HTML:-target/visual-smoke/v2-chart-showcase.html}"
+LITE_HTML="${INTERACTION_LITE_HTML:-target/visual-smoke/revenue-lite.html}"
 CONFIG="${INTERACTION_CONFIG-scripts/fixtures/interaction.config.json}"
 STARTUP_BUDGET_MS="${INTERACTION_STARTUP_BUDGET_MS:-8000}"
 if [[ ! "$STARTUP_BUDGET_MS" =~ ^[1-9][0-9]*$ ]]; then
@@ -42,6 +43,13 @@ if [[ -n "$CONFIG" ]]; then
 	CONFIG_ARGS+=(--config "$CONFIG")
 fi
 cargo run --quiet -- "${CONFIG_ARGS[@]}" render html "$INPUT" "$HTML" >/dev/null
+cargo run --quiet -- "${CONFIG_ARGS[@]}" render html \
+	examples/revenue-overview.input.json "$LITE_HTML" >/dev/null
+LITE_BYTES="$(wc -c <"$LITE_HTML" | tr -d '[:space:]')"
+if ((LITE_BYTES >= 250000)); then
+	echo "lite renderer HTML is unexpectedly large: $LITE_BYTES bytes" >&2
+	exit 1
+fi
 
 PORT="$({
 	python3 - <<'PY'
@@ -86,7 +94,11 @@ fi
 
 for _ in $(seq 1 100); do
 	if curl --silent --fail "http://127.0.0.1:$PORT/json" >/dev/null; then
-		bun scripts/interaction-smoke.ts "$PORT" "$STARTUP_BUDGET_MS" "${SCREENSHOT_ARGS[@]}"
+		bun scripts/interaction-smoke.ts \
+			"$PORT" \
+			"$STARTUP_BUDGET_MS" \
+			"file://$ROOT/$LITE_HTML" \
+			"${SCREENSHOT_ARGS[@]}"
 		exit 0
 	fi
 	sleep 0.2

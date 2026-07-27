@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { createApp, h, type App } from "vue";
+import { type App, type Component, createApp, defineComponent, h } from "vue";
 import AgentUiRenderer from "../src/AgentUiRenderer.vue";
 import type { Report } from "../src/types.js";
 
@@ -44,11 +44,14 @@ const report: Report = {
 	assumptions: ["The period is incomplete."],
 };
 
-function renderReport(input: Report): HTMLElement {
+function renderReport(
+	input: Report,
+	advancedChartComponent?: Component,
+): HTMLElement {
 	const host = document.createElement("div");
 	document.body.append(host);
 	const app = createApp({
-		render: () => h(AgentUiRenderer, { input }),
+		render: () => h(AgentUiRenderer, { input, advancedChartComponent }),
 	});
 	activeApps.push(app);
 	app.mount(host);
@@ -121,5 +124,31 @@ describe("AgentUiRenderer", () => {
 		expect(root.querySelector(".metrics")).toBeNull();
 		expect(root.querySelector(".report-views")).toBeNull();
 		expect(textFor(root, "footer")).toBe(footerText);
+	});
+
+	it("injects the advanced chart runtime only when supplied", () => {
+		const advancedChart = defineComponent({
+			setup: () => () => h("div", { class: "advanced-chart-test" }, "Advanced"),
+		});
+		const root = renderReport(
+			{
+				schema: "ui.input.normalized",
+				version: 2,
+				datasets: { results: { columns: [], rows: [] } },
+				views: [
+					{
+						intent: "chart",
+						data: "results",
+						chart: "line",
+						datasets: ["results"],
+						spec: { mark: "line" },
+					},
+				],
+			},
+			advancedChart,
+		);
+
+		expect(textFor(root, ".advanced-chart-test")).toBe("Advanced");
+		expect(root.querySelector(".chart-render-error")).toBeNull();
 	});
 });

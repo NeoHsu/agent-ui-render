@@ -6,7 +6,10 @@ use agent_ui_render_core::{
     domain, is_safe_css_color_value,
     markdown::markdown_to_html,
     normalize_report, plan_ui_spec,
-    render::{render_static_html_with_theme_tokens, render_theme_token_css},
+    render::{
+        RENDERER_JS, RENDERER_LITE_JS, render_static_html_with_theme_tokens,
+        render_theme_token_css, render_vue_wrapper,
+    },
     render_static_html, render_vue_html_shell, validate_report, validate_report_with_options,
     wire::{compact, v2},
 };

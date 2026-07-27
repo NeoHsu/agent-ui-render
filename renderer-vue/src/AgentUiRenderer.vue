@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, type Component } from "vue";
 import type {
   UIEmphasis,
   UIDensity,
@@ -21,6 +21,7 @@ const props = defineProps<{
   theme?: UITheme;
   density?: UIDensity;
   emphasis?: UIEmphasis;
+  advancedChartComponent?: Component;
 }>();
 
 const title = computed(() => props.input.title || "Agent UI Report");
@@ -105,6 +106,7 @@ const assumptions = computed(() => props.input.assumptions ?? []);
         :datasets="datasets"
         :index="index"
         :layout="layoutForView(view)"
+        :advanced-chart-component="advancedChartComponent"
       />
     </div>
 

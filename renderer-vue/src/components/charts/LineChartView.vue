@@ -64,6 +64,7 @@ defineProps<{
           :x2="88 + index * 170"
           y2="15"
           :stroke="item.color"
+          :stroke-dasharray="item.dashArray"
           stroke-width="4"
           stroke-linecap="round"
         />
@@ -78,6 +79,7 @@ defineProps<{
         <polyline
           fill="none"
           :stroke="item.color"
+          :stroke-dasharray="item.dashArray"
           stroke-width="3"
           stroke-linecap="round"
           stroke-linejoin="round"

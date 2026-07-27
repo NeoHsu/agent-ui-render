@@ -2,15 +2,17 @@ import { promises as fs } from "node:fs";
 
 const port = Number(process.argv[2]);
 const startupBudgetMs = Number(process.argv[3]);
-const captureScreenshots = process.argv[4] === "capture";
+const liteHtmlUrl = process.argv[4];
+const captureScreenshots = process.argv[5] === "capture";
 if (
 	!Number.isInteger(port) ||
 	port <= 0 ||
 	!Number.isInteger(startupBudgetMs) ||
-	startupBudgetMs <= 0
+	startupBudgetMs <= 0 ||
+	!liteHtmlUrl?.startsWith("file:")
 ) {
 	throw new Error(
-		"Usage: bun scripts/interaction-smoke.ts <remote-debugging-port> <startup-budget-ms> [capture]",
+		"Usage: bun scripts/interaction-smoke.ts <remote-debugging-port> <startup-budget-ms> <lite-html-file-url> [capture]",
 	);
 }
 
@@ -116,6 +118,16 @@ async function wait(milliseconds: number): Promise<void> {
 	await new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
+async function waitForBrowserCondition(
+	expression: string,
+	attempts = 100,
+): Promise<boolean> {
+	if (await evaluate<boolean>(expression)) return true;
+	if (attempts <= 1) return false;
+	await wait(50);
+	return waitForBrowserCondition(expression, attempts - 1);
+}
+
 async function captureScreenshot(): Promise<Uint8Array | undefined> {
 	if (!captureScreenshots) return undefined;
 	const response = await send("Page.captureScreenshot", {
@@ -126,6 +138,11 @@ async function captureScreenshot(): Promise<Uint8Array | undefined> {
 	const data = response.result?.data;
 	assert(data, "Chrome did not return screenshot data");
 	return Uint8Array.from(atob(data), (character) => character.charCodeAt(0));
+}
+
+async function saveScreenshot(path: string): Promise<void> {
+	const screenshot = await captureScreenshot();
+	if (screenshot) await fs.writeFile(path, screenshot);
 }
 
 if (captureScreenshots) {
@@ -184,6 +201,7 @@ const initial = await evaluate<{
 	chartShellBorder: number;
 	interactionPosition: string;
 	toolbarLaneHeightRange: number;
+	toolbarLaneHeights: number[];
 	interactionLegendOverlaps: number;
 }>(`(() => ({
 	cards: document.querySelectorAll('[data-view-intent="chart"]').length,
@@ -210,6 +228,7 @@ const initial = await evaluate<{
 		const heights = [...document.querySelectorAll('.view-card-half .chart-toolbar-lane')].map((item) => item.getBoundingClientRect().height);
 		return Math.max(...heights) - Math.min(...heights);
 	})(),
+	toolbarLaneHeights: [...new Set([...document.querySelectorAll('.view-card-half .chart-toolbar-lane')].map((item) => item.getBoundingClientRect().height))],
 	interactionLegendOverlaps: [...document.querySelectorAll('.chart-interaction-bar')].filter((bar) => {
 		const card = bar.closest('.view-card');
 		const legend = card?.querySelector('g.role-legend');
@@ -264,7 +283,7 @@ assert(
 );
 assert(
 	initial.toolbarLaneHeightRange === 0,
-	`half-width charts should share toolbar height, range ${initial.toolbarLaneHeightRange}`,
+	`half-width charts should share toolbar height, got ${initial.toolbarLaneHeights.join(", ")}`,
 );
 assert(
 	initial.interactionLegendOverlaps === 0,
@@ -330,15 +349,7 @@ assert(
 		tooltipState.swatch,
 	"pointer hover should display a structured tooltip with a series swatch",
 );
-const tooltipScreenshot = await captureScreenshot();
-if (tooltipScreenshot) {
-	const file = await fs.open(
-		"target/visual-smoke/interactions/01-tooltip.png",
-		"w",
-	);
-	await file.writeFile(tooltipScreenshot);
-	await file.close();
-}
+await saveScreenshot("target/visual-smoke/interactions/01-tooltip.png");
 
 await evaluate<void>(`(() => {
 	const card = [...document.querySelectorAll('.view-card')].find((item) => item.querySelector('h2')?.textContent.trim() === 'Grouped Bar');
@@ -369,15 +380,7 @@ assert(
 	selectedBars.dimmed > 0 && selectedBars.active,
 	"keyboard Enter should activate selection controls and dim peers",
 );
-const clickScreenshot = await captureScreenshot();
-if (clickScreenshot) {
-	const file = await fs.open(
-		"target/visual-smoke/interactions/02-click-selection.png",
-		"w",
-	);
-	await file.writeFile(clickScreenshot);
-	await file.close();
-}
+await saveScreenshot("target/visual-smoke/interactions/02-click-selection.png");
 await evaluate<void>(`(() => {
 	const card = [...document.querySelectorAll('.view-card')].find((item) => item.querySelector('h2')?.textContent.trim() === 'Grouped Bar');
 	card.querySelector('.chart-reset-button').click();
@@ -415,15 +418,9 @@ const legendDimmed = await evaluate<number>(`(() => {
 	return [...card.querySelectorAll('g.role-mark > [role="graphics-symbol"]')].filter((item) => item.getAttribute('opacity') === '0.4').length;
 })()`);
 assert(legendDimmed > 0, "legend selection should dim unselected series");
-const legendScreenshot = await captureScreenshot();
-if (legendScreenshot) {
-	const file = await fs.open(
-		"target/visual-smoke/interactions/03-legend-selection.png",
-		"w",
-	);
-	await file.writeFile(legendScreenshot);
-	await file.close();
-}
+await saveScreenshot(
+	"target/visual-smoke/interactions/03-legend-selection.png",
+);
 
 const brush = await evaluate<{
 	x1: number;
@@ -476,15 +473,7 @@ assert(
 	brushState.dimmed > 0 && brushState.dimmed < brushState.total,
 	"brush should retain selected marks and dim peers",
 );
-const brushScreenshot = await captureScreenshot();
-if (brushScreenshot) {
-	const file = await fs.open(
-		"target/visual-smoke/interactions/04-brush-selection.png",
-		"w",
-	);
-	await file.writeFile(brushScreenshot);
-	await file.close();
-}
+await saveScreenshot("target/visual-smoke/interactions/04-brush-selection.png");
 
 const zoom = await evaluate<{
 	x1: number;
@@ -536,15 +525,7 @@ assert(
 	zoomBrush !== "M0,0h0v0h0Z",
 	"zoom drag should create a bound scale interval",
 );
-const zoomScreenshot = await captureScreenshot();
-if (zoomScreenshot) {
-	const file = await fs.open(
-		"target/visual-smoke/interactions/05-zoom.png",
-		"w",
-	);
-	await file.writeFile(zoomScreenshot);
-	await file.close();
-}
+await saveScreenshot("target/visual-smoke/interactions/05-zoom.png");
 await evaluate<void>(`(() => {
 	const card = [...document.querySelectorAll('.view-card')].find((item) => item.querySelector('h2')?.textContent.trim() === 'Zoomable Line');
 	card.querySelector('.chart-reset-button').click();
@@ -578,15 +559,102 @@ assert(
 		programmaticZoomResult.active,
 	"zoom controls should create an interval and activate reset state",
 );
-const zoomControlsScreenshot = await captureScreenshot();
-if (zoomControlsScreenshot) {
-	const file = await fs.open(
-		"target/visual-smoke/interactions/06-zoom-controls.png",
-		"w",
-	);
-	await file.writeFile(zoomControlsScreenshot);
-	await file.close();
-}
+await saveScreenshot("target/visual-smoke/interactions/06-zoom-controls.png");
+
+await send("Emulation.setDeviceMetricsOverride", {
+	width: 390,
+	height: 844,
+	deviceScaleFactor: 1,
+	mobile: true,
+});
+await wait(100);
+const textLayout = await evaluate<{
+	viewportWidth: number;
+	pageWidth: number;
+	tableWidth: number;
+}>(`(() => {
+	const root = document.querySelector('.agent-ui-render');
+	const token = 'IncidentIdentifier_' + 'A'.repeat(320);
+
+	const alerts = document.createElement('section');
+	alerts.className = 'alerts';
+	const alert = document.createElement('article');
+	alert.className = 'alert';
+	const alertTitle = document.createElement('strong');
+	alertTitle.textContent = token;
+	const alertContent = document.createElement('p');
+	alertContent.textContent = token;
+	alert.append(alertTitle, alertContent);
+	alerts.append(alert);
+
+	const card = document.createElement('section');
+	card.className = 'card';
+	const tableWrap = document.createElement('div');
+	tableWrap.className = 'table-wrap';
+	const table = document.createElement('table');
+	const header = document.createElement('th');
+	header.className = 'column-string';
+	header.textContent = token;
+	const cell = document.createElement('td');
+	cell.className = 'column-string';
+	cell.textContent = token;
+	const headRow = document.createElement('tr');
+	headRow.append(header);
+	const bodyRow = document.createElement('tr');
+	bodyRow.append(cell);
+	const tableHead = document.createElement('thead');
+	tableHead.append(headRow);
+	const tableBody = document.createElement('tbody');
+	tableBody.append(bodyRow);
+	table.append(tableHead, tableBody);
+	tableWrap.append(table);
+	card.append(tableWrap);
+	root.append(alerts, card);
+
+	const result = {
+		viewportWidth: document.documentElement.clientWidth,
+		pageWidth: document.documentElement.scrollWidth,
+		tableWidth: table.scrollWidth,
+	};
+	alerts.remove();
+	card.remove();
+	return result;
+})()`);
+assert(
+	textLayout.pageWidth <= textLayout.viewportWidth,
+	`long text overflowed the mobile viewport: ${textLayout.pageWidth}/${textLayout.viewportWidth} px`,
+);
+assert(
+	textLayout.tableWidth <= 700,
+	`long table text created an excessively wide table: ${textLayout.tableWidth} px`,
+);
+
+await send("Page.navigate", { url: liteHtmlUrl });
+const liteReady = await waitForBrowserCondition(
+	"Boolean(document.querySelector('.agent-ui-render h1'))",
+);
+assert(liteReady, "lite renderer did not mount its report");
+const liteRenderer = await evaluate<{
+	title: string;
+	hasAdvancedRuntime: boolean;
+	hasUnsafeEval: boolean;
+}>(`(() => ({
+	title: document.querySelector('.agent-ui-render h1')?.textContent ?? '',
+	hasAdvancedRuntime: document.documentElement.innerHTML.includes('External Vega resource blocked'),
+	hasUnsafeEval: document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content.includes("'unsafe-eval'") ?? false,
+}))()`);
+assert(
+	liteRenderer.title === "Revenue Overview",
+	"lite renderer showed the wrong report",
+);
+assert(
+	!liteRenderer.hasAdvancedRuntime,
+	"v1 HTML unexpectedly embedded the advanced Vega runtime",
+);
+assert(
+	!liteRenderer.hasUnsafeEval,
+	"v1 HTML should not permit eval without the Vega runtime",
+);
 
 assert(
 	externalRequests.length === 0,
@@ -597,6 +665,6 @@ assert(
 	`rich HTML violated its CSP: ${contentSecurityPolicyErrors.join(" | ")}`,
 );
 process.stdout.write(
-	`interaction smoke OK: startup ${browserStartupMs}/${startupBudgetMs} ms, CSP, accessibility, no-network, tooltip, keyboard, click, reset, legend, brush, zoom\n`,
+	`interaction smoke OK: startup ${browserStartupMs}/${startupBudgetMs} ms, CSP, accessibility, no-network, lite bundle, long-text layout, tooltip, keyboard, click, reset, legend, brush, zoom\n`,
 );
 socket.close();

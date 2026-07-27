@@ -1,4 +1,3 @@
-import type { Dataset, ViewIntent } from "./types.js";
 import {
 	columnIndex,
 	columnLabel,
@@ -7,6 +6,7 @@ import {
 	measureKeys,
 	numericValue,
 } from "./format.js";
+import type { Dataset, ViewIntent } from "./types.js";
 
 // Single home for chart view-model computation. Components only render these
 // models, which keeps formatting, geometry, and palette decisions consistent.
@@ -53,6 +53,7 @@ export type LineSeries = {
 	label: string;
 	points: string;
 	color: string;
+	dashArray: string;
 	markers: LinePoint[];
 };
 
@@ -140,6 +141,7 @@ function buildLineChartModel(
 			label: columnLabel(dataset, key),
 			points: markers.map((point) => `${point.cx},${point.cy}`).join(" "),
 			color: seriesColor(groupIndex + seriesIndex),
+			dashArray: seriesDashArray(groupIndex + seriesIndex),
 			markers,
 		};
 	});
@@ -572,6 +574,11 @@ function axisTicks(
 
 function seriesColor(index: number): string {
 	return seriesColors[index % seriesColors.length] ?? "var(--agent-series-1)";
+}
+
+function seriesDashArray(index: number): string {
+	const patterns = ["", "10 6", "3 5", "12 4 3 4", "7 4"];
+	return patterns[index % patterns.length] ?? "";
 }
 
 function formatSharePercent(value: number): string {

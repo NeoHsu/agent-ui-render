@@ -116,7 +116,7 @@ fn rust_and_vue_chart_and_markdown_parity() -> Result<(), Box<dyn Error>> {
             [["Q1", 3, 120], ["Q2", 2, 180], ["Q3", 1, 220]]
         ]],
         "v": [
-            ["t", 0, 0, [1]],
+            ["t", 0, 0, [1, 2]],
             ["s", 0, 2, [1]],
             ["p", 0, 0, [1]],
             ["b", 0, 0, [1]]
@@ -145,6 +145,7 @@ fn rust_and_vue_chart_and_markdown_parity() -> Result<(), Box<dyn Error>> {
         .iter()
         .map(|sample| markdown_to_html(sample))
         .collect::<Vec<_>>();
+    assert!(render_static_html(&normalized).contains("stroke-dasharray=\"10 6\""));
 
     let script = format!(
         r#"
@@ -195,6 +196,12 @@ fn renders_vue_and_static_html() -> Result<(), Box<dyn Error>> {
     assert!(vue_html.contains("http-equiv=\"Content-Security-Policy\""));
     assert!(vue_html.contains("script-src 'sha256-"));
     assert!(!vue_html.contains("'unsafe-inline'"));
+    assert!(!vue_html.contains("'unsafe-eval'"));
+    assert!(!vue_html.contains("External Vega resource blocked"));
+    assert!(RENDERER_LITE_JS.len() < RENDERER_JS.len() / 2);
+    let wrapper = render_vue_wrapper(&normalized);
+    assert!(wrapper.contains(":advanced-chart-component=\"VegaLiteChart\""));
+    assert!(wrapper.contains("components/charts/VegaLiteChart.vue"));
 
     let static_html = render_static_html(&normalized);
     assert!(static_html.contains("Revenue Overview"));
@@ -202,6 +209,7 @@ fn renders_vue_and_static_html() -> Result<(), Box<dyn Error>> {
     assert!(static_html.contains("class=\"table-wrap\" role=\"region\""));
     assert!(static_html.contains("<html lang=\"en\">"));
     assert!(static_html.contains("script-src 'none'"));
+    assert!(!static_html.contains("'unsafe-eval'"));
     assert!(static_html.contains("style-src 'sha256-"));
     Ok(())
 }

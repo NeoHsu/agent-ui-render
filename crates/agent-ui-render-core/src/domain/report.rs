@@ -168,6 +168,40 @@ pub struct ViewIntent {
     pub spec: Option<Value>,
 }
 
+#[must_use]
+pub fn selected_column_indexes(dataset: &Dataset, view: &ViewIntent) -> Vec<usize> {
+    let requested = view
+        .columns
+        .as_ref()
+        .filter(|columns| !columns.is_empty())
+        .map_or_else(
+            || {
+                let mut fallback = Vec::new();
+                if let Some(x) = &view.x {
+                    fallback.push(x.as_str());
+                }
+                if let Some(dimensions) = &view.dimensions {
+                    fallback.extend(dimensions.iter().map(String::as_str));
+                }
+                if let Some(measures) = &view.measures {
+                    fallback.extend(measures.iter().map(String::as_str));
+                }
+                fallback
+            },
+            |columns| columns.iter().map(String::as_str).collect(),
+        );
+
+    let mut indexes = Vec::new();
+    for key in requested {
+        if let Some(index) = dataset.columns.iter().position(|column| column.key == key)
+            && !indexes.contains(&index)
+        {
+            indexes.push(index);
+        }
+    }
+    indexes
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Alert {
     pub level: String,

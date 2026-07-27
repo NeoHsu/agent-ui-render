@@ -9,6 +9,7 @@ use crate::{
 use super::formatting::{escape_html, script_safe_json};
 
 pub const RENDERER_JS: &str = include_str!("../../../../generated/renderer.js");
+pub const RENDERER_LITE_JS: &str = include_str!("../../../../generated/renderer-lite.js");
 pub const RENDERER_CSS: &str = include_str!("../../../../generated/renderer.css");
 
 const VUE_HANDOFF_FILES: &[(&str, &str)] = &[
@@ -101,6 +102,18 @@ const VUE_HANDOFF_FILES: &[(&str, &str)] = &[
         include_str!("../../../../renderer-vue/src/composables/useVegaLiteView.ts"),
     ),
     (
+        "composables/vega-keyboard.ts",
+        include_str!("../../../../renderer-vue/src/composables/vega-keyboard.ts"),
+    ),
+    (
+        "composables/vega-runtime.ts",
+        include_str!("../../../../renderer-vue/src/composables/vega-runtime.ts"),
+    ),
+    (
+        "composables/vega-tooltip.ts",
+        include_str!("../../../../renderer-vue/src/composables/vega-tooltip.ts"),
+    ),
+    (
         "package.json",
         include_str!("../../../../renderer-vue/src/handoff-package.json"),
     ),
@@ -188,12 +201,21 @@ pub(super) fn render_theme_token_style_block(theme_tokens: &ThemeTokens) -> Stri
         .map_or_else(String::new, |content| format!("\n<style>{content}</style>"))
 }
 
-pub(super) fn render_content_security_policy(script: Option<&str>, styles: &[&str]) -> String {
+pub(super) fn render_content_security_policy(
+    script: Option<&str>,
+    styles: &[&str],
+    allow_unsafe_eval: bool,
+) -> String {
     let script_source = script.map_or_else(
         || "'none'".to_owned(),
-        // Vega compiles trusted Rust-generated expressions at runtime. Inline
-        // scripts remain hash-bound, while external loads stay disabled.
-        |source| format!("'sha256-{}' 'unsafe-eval'", content_hash(source)),
+        |source| {
+            let eval_source = if allow_unsafe_eval {
+                " 'unsafe-eval'"
+            } else {
+                Default::default()
+            };
+            format!("'sha256-{}'{eval_source}", content_hash(source))
+        },
     );
     let style_source = if styles.is_empty() {
         "'none'".to_owned()
@@ -235,11 +257,15 @@ pub fn render_vue_wrapper_with_theme_tokens(input: &Report, theme_tokens: &Theme
     let token_style = render_theme_token_style_block(theme_tokens);
     format!(
         r#"<template>
-  <AgentUiRenderer :input="input" />
+  <AgentUiRenderer
+    :input="input"
+    :advanced-chart-component="VegaLiteChart"
+  />
 </template>
 
 <script setup lang="ts">
 import AgentUiRenderer from "./agent-ui-renderer/AgentUiRenderer.vue";
+import VegaLiteChart from "./agent-ui-renderer/components/charts/VegaLiteChart.vue";
 import type {{ Report }} from "./agent-ui-renderer/types";
 
 const input = {payload} satisfies Report;
@@ -275,7 +301,15 @@ pub fn render_vue_html_shell_with_theme_tokens_and_language(
         .map_or_else(String::new, |content| format!("\n<style>{content}</style>"));
     let mut styles = vec![RENDERER_CSS];
     styles.extend(token_style_content.as_deref());
-    let csp = render_content_security_policy(Some(RENDERER_JS), &styles);
+    let uses_advanced_charts = report_uses_advanced_charts(input);
+    let renderer_js = if uses_advanced_charts {
+        RENDERER_JS
+    } else {
+        RENDERER_LITE_JS
+    };
+    // Vega compiles trusted Rust-generated expressions at runtime. Inline
+    // scripts remain hash-bound, while external loads stay disabled.
+    let csp = render_content_security_policy(Some(renderer_js), &styles, uses_advanced_charts);
     format!(
         r#"<!doctype html>
 <html lang="{document_language}">
@@ -295,8 +329,15 @@ pub fn render_vue_html_shell_with_theme_tokens_and_language(
 </html>
 "#,
         css = RENDERER_CSS,
-        js = RENDERER_JS,
+        js = renderer_js,
         theme = escape_html(input.theme.as_deref().unwrap_or("report-light")),
         document_language = escape_html(document_language),
     )
+}
+
+fn report_uses_advanced_charts(input: &Report) -> bool {
+    input
+        .views
+        .iter()
+        .any(|view| view.intent == crate::domain::VIEW_INTENT_CHART && view.spec.is_some())
 }

@@ -119,6 +119,10 @@ fn render_vue_force_replaces_unmanaged_directory() -> Result<(), Box<dyn std::er
     assert!(status.success());
     assert!(wrapper.is_file());
     assert!(renderer_dir.join("AgentUiRenderer.vue").is_file());
+    assert!(renderer_dir.join("composables/vega-keyboard.ts").is_file());
+    assert!(renderer_dir.join("composables/vega-runtime.ts").is_file());
+    assert!(renderer_dir.join("composables/vega-tooltip.ts").is_file());
+    assert!(fs::read_to_string(&wrapper)?.contains("VegaLiteChart"));
     assert!(renderer_dir.join(".agent-ui-render-managed").is_file());
     assert!(temp.path().join(".agent-ui-renderer.lock").is_file());
     assert!(!renderer_dir.join("custom.txt").exists());

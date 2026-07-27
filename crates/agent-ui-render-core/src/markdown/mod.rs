@@ -6,6 +6,7 @@ pub fn markdown_to_html(source: &str) -> String {
     let mut paragraph = Vec::new();
     let mut list_items: Vec<String> = Vec::new();
     let mut list_ordered = false;
+    let mut quote_lines = Vec::new();
     let mut in_code = false;
     let mut code_lang = String::new();
     let mut code_lines = Vec::new();
@@ -27,6 +28,7 @@ pub fn markdown_to_html(source: &str) -> String {
         if line.trim_start().starts_with("```") {
             flush_paragraph(&mut parts, &mut paragraph);
             flush_list(&mut parts, &mut list_items, &mut list_ordered);
+            flush_blockquote(&mut parts, &mut quote_lines);
             in_code = true;
             code_lang = line
                 .trim_start()
@@ -40,8 +42,16 @@ pub fn markdown_to_html(source: &str) -> String {
         if trimmed.is_empty() {
             flush_paragraph(&mut parts, &mut paragraph);
             flush_list(&mut parts, &mut list_items, &mut list_ordered);
+            flush_blockquote(&mut parts, &mut quote_lines);
             continue;
         }
+        if let Some(text) = trimmed.strip_prefix("> ") {
+            flush_paragraph(&mut parts, &mut paragraph);
+            flush_list(&mut parts, &mut list_items, &mut list_ordered);
+            quote_lines.push(text.to_owned());
+            continue;
+        }
+        flush_blockquote(&mut parts, &mut quote_lines);
         if trimmed == "---" || trimmed == "***" {
             flush_paragraph(&mut parts, &mut paragraph);
             flush_list(&mut parts, &mut list_items, &mut list_ordered);
@@ -55,15 +65,6 @@ pub fn markdown_to_html(source: &str) -> String {
             parts.push(format!(
                 "<h{level}>{}</h{level}>",
                 inline_markdown_to_html(text.trim())
-            ));
-            continue;
-        }
-        if let Some(text) = trimmed.strip_prefix("> ") {
-            flush_paragraph(&mut parts, &mut paragraph);
-            flush_list(&mut parts, &mut list_items, &mut list_ordered);
-            parts.push(format!(
-                "<blockquote><p>{}</p></blockquote>",
-                inline_markdown_to_html(text)
             ));
             continue;
         }
@@ -95,6 +96,7 @@ pub fn markdown_to_html(source: &str) -> String {
     }
     flush_paragraph(&mut parts, &mut paragraph);
     flush_list(&mut parts, &mut list_items, &mut list_ordered);
+    flush_blockquote(&mut parts, &mut quote_lines);
     parts.join("\n")
 }
 
@@ -136,6 +138,17 @@ fn flush_paragraph(parts: &mut Vec<String>, paragraph: &mut Vec<String>) {
         inline_markdown_to_html(&paragraph.join(" "))
     ));
     paragraph.clear();
+}
+
+fn flush_blockquote(parts: &mut Vec<String>, quote_lines: &mut Vec<String>) {
+    if quote_lines.is_empty() {
+        return;
+    }
+    parts.push(format!(
+        "<blockquote><p>{}</p></blockquote>",
+        inline_markdown_to_html(&quote_lines.join(" "))
+    ));
+    quote_lines.clear();
 }
 
 fn flush_list(parts: &mut Vec<String>, list_items: &mut Vec<String>, ordered: &mut bool) {

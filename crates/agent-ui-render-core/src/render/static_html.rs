@@ -1,7 +1,7 @@
 use serde_json::Value;
 
 use crate::{
-    domain::{Alert, Dataset, Metric, Report, ViewIntent},
+    domain::{Alert, Dataset, Metric, Report, ViewIntent, selected_column_indexes},
     markdown::markdown_to_html,
     options::ThemeTokens,
 };
@@ -37,7 +37,7 @@ pub fn render_static_html_with_theme_tokens_and_language(
         .map_or_else(String::new, |content| format!("\n<style>{content}</style>"));
     let mut styles = vec![RENDERER_CSS];
     styles.extend(token_style_content.as_deref());
-    let csp = render_content_security_policy(None, &styles);
+    let csp = render_content_security_policy(None, &styles, false);
     let mut parts = vec![
         "<!doctype html>".to_owned(),
         format!("<html lang=\"{}\">", escape_html(document_language)),
@@ -58,7 +58,7 @@ pub fn render_static_html_with_theme_tokens_and_language(
             escape_html(input.density.as_deref().unwrap_or("comfortable")),
             escape_html(input.emphasis.as_deref().unwrap_or("strong"))
         ),
-        "<header class=\"report-header\"><p class=\"eyebrow\">Structured report</p>".to_owned(),
+        "<header class=\"report-header\">".to_owned(),
         format!("<h1>{title}</h1>"),
     ];
     if let Some(summary) = &input.summary {
@@ -198,45 +198,11 @@ fn render_assumptions(assumptions: &[String]) -> String {
 }
 
 fn render_table_for_view(dataset: &Dataset, view: &ViewIntent) -> String {
-    let columns = selected_table_column_indexes(dataset, view);
+    let mut columns = selected_column_indexes(dataset, view);
+    if columns.is_empty() {
+        columns.extend(0..dataset.columns.len());
+    }
     render_table_with_columns(dataset, &columns, "Dataset table")
-}
-
-fn selected_table_column_indexes(dataset: &Dataset, view: &ViewIntent) -> Vec<usize> {
-    let keys = view
-        .columns
-        .as_ref()
-        .filter(|columns| !columns.is_empty())
-        .map_or_else(
-            || {
-                let mut fallback = Vec::new();
-                if let Some(x) = &view.x {
-                    fallback.push(x.as_str());
-                }
-                if let Some(dimensions) = &view.dimensions {
-                    fallback.extend(dimensions.iter().map(String::as_str));
-                }
-                if let Some(measures) = &view.measures {
-                    fallback.extend(measures.iter().map(String::as_str));
-                }
-                fallback
-            },
-            |columns| columns.iter().map(String::as_str).collect(),
-        );
-
-    let mut indexes = Vec::new();
-    for key in keys {
-        if let Some(index) = dataset.columns.iter().position(|column| column.key == key)
-            && !indexes.contains(&index)
-        {
-            indexes.push(index);
-        }
-    }
-    if indexes.is_empty() {
-        (0..dataset.columns.len()).collect()
-    } else {
-        indexes
-    }
 }
 
 pub(super) fn render_table(dataset: &Dataset) -> String {

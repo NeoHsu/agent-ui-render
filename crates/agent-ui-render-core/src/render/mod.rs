@@ -4,7 +4,7 @@ mod static_charts;
 mod static_html;
 
 pub use assets::{
-    RENDERER_CSS, RENDERER_JS, render_theme_token_css, render_vue_html_shell,
+    RENDERER_CSS, RENDERER_JS, RENDERER_LITE_JS, render_theme_token_css, render_vue_html_shell,
     render_vue_html_shell_with_theme_tokens, render_vue_html_shell_with_theme_tokens_and_language,
     render_vue_wrapper, render_vue_wrapper_with_theme_tokens, vue_handoff_files,
 };

@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, type Component } from "vue";
 import type { Dataset, ViewIntent } from "../types";
 import { projectDatasetForView, safeClass, viewTitle } from "../format";
 import ChartPreview from "./ChartPreview.vue";
 import DataTableBlock from "./DataTableBlock.vue";
-import VegaLiteChart from "./charts/VegaLiteChart.vue";
 
 const props = defineProps<{
   view: ViewIntent;
@@ -12,6 +11,7 @@ const props = defineProps<{
   datasets: Record<string, Dataset>;
   index: number;
   layout: "full" | "half";
+  advancedChartComponent?: Component;
 }>();
 
 const resolvedDataset = computed(() => props.dataset ?? null);
@@ -55,14 +55,18 @@ const tableCaption = computed(() => `${title.value} dataset`);
     :data-view-priority="view.priority"
   >
     <h2>{{ title }}</h2>
-    <VegaLiteChart
-      v-if="isVegaChart"
+    <component
+      :is="advancedChartComponent"
+      v-if="isVegaChart && advancedChartComponent"
       :spec="chartSpec"
       :dataset-ids="chartDatasetIds"
       :datasets="datasets"
       :chart-label="`${title} chart`"
       :chart-type="chartType"
     />
+    <p v-else-if="isVegaChart" class="empty chart-render-error" role="alert">
+      Advanced chart runtime is unavailable in this renderer bundle.
+    </p>
     <template v-else-if="resolvedDataset">
       <DataTableBlock
         v-if="view.intent === 'precise_records' && tableDataset"

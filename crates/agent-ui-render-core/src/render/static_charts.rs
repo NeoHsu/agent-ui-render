@@ -64,10 +64,15 @@ fn render_line_chart(dataset: &Dataset, view: &ViewIntent) -> Option<String> {
                 .collect::<Vec<_>>()
                 .join(" ");
             Some(format!(
-                "<polyline fill=\"none\" stroke=\"var(--agent-series-{})\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" points=\"{}\"/><text x=\"{}\" y=\"18\" fill=\"var(--agent-series-{})\" class=\"svg-label\">{}</text>",
+                "<polyline fill=\"none\" stroke=\"var(--agent-series-{})\" {} stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" points=\"{}\"/><line x1=\"{}\" y1=\"14\" x2=\"{}\" y2=\"14\" stroke=\"var(--agent-series-{})\" {} stroke-width=\"3\"/><text x=\"{}\" y=\"18\" fill=\"var(--agent-series-{})\" class=\"svg-label\">{}</text>",
                 series_index + 1,
+                line_dash_attribute(series_index),
                 points,
                 54 + series_index * 170,
+                68 + series_index * 170,
+                series_index + 1,
+                line_dash_attribute(series_index),
+                74 + series_index * 170,
                 series_index + 1,
                 escape_html(&column_label(dataset, key))
             ))
@@ -78,6 +83,16 @@ fn render_line_chart(dataset: &Dataset, view: &ViewIntent) -> Option<String> {
         "<div class=\"chart\"><svg viewBox=\"0 0 760 280\" role=\"img\" aria-label=\"{}\"><rect x=\"54\" y=\"22\" width=\"682\" height=\"204\" rx=\"14\" fill=\"var(--agent-chart-bg)\" stroke=\"var(--agent-chart-border)\"/><line x1=\"54\" y1=\"226\" x2=\"736\" y2=\"226\" stroke=\"var(--agent-chart-axis)\"/><line x1=\"54\" y1=\"22\" x2=\"54\" y2=\"226\" stroke=\"var(--agent-chart-axis)\"/>{series}</svg></div>",
         escape_html(&chart_aria_label(view))
     ))
+}
+
+fn line_dash_attribute(index: usize) -> &'static str {
+    match index % 5 {
+        0 => "",
+        1 => "stroke-dasharray=\"10 6\"",
+        2 => "stroke-dasharray=\"3 5\"",
+        3 => "stroke-dasharray=\"12 4 3 4\"",
+        _ => "stroke-dasharray=\"7 4\"",
+    }
 }
 
 fn render_scatter_chart(dataset: &Dataset, view: &ViewIntent) -> Option<String> {

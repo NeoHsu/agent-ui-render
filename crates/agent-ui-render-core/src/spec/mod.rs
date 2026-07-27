@@ -5,7 +5,7 @@ use crate::{
         bar_orientation_for_view, chart_kind_for_view, first_non_measure_column,
         first_numeric_columns,
     },
-    domain::{Dataset, Report, SPEC_SCHEMA, ViewIntent},
+    domain::{Report, SPEC_SCHEMA, selected_column_indexes},
 };
 
 #[must_use]
@@ -33,11 +33,11 @@ pub fn plan_ui_spec(input: &Report) -> Value {
     }
 
     let mut blocks = Vec::new();
+    add_alert_blocks(&mut blocks, input);
     add_metric_blocks(&mut blocks, input);
     add_insight_blocks(&mut blocks, input);
     add_markdown_blocks(&mut blocks, input);
     add_view_blocks(&mut blocks, input);
-    add_alert_blocks(&mut blocks, input);
     add_assumption_blocks(&mut blocks, input);
     spec.insert("blocks".to_owned(), Value::Array(blocks));
     Value::Object(spec)
@@ -136,7 +136,11 @@ fn add_view_blocks(blocks: &mut Vec<Value>, input: &Report) {
             );
             block.insert("type".to_owned(), json!("table"));
             block.insert("data".to_owned(), json!(view.data));
-            let columns = selected_table_column_keys(dataset, view);
+            let columns = selected_column_indexes(dataset, view)
+                .into_iter()
+                .filter_map(|index| dataset.columns.get(index))
+                .map(|column| column.key.clone())
+                .collect::<Vec<_>>();
             if !columns.is_empty() {
                 block.insert("columns".to_owned(), json!(columns));
             }
@@ -220,39 +224,6 @@ fn add_assumption_blocks(blocks: &mut Vec<Value>, input: &Report) {
     }
 }
 
-fn selected_table_column_keys(dataset: &Dataset, view: &ViewIntent) -> Vec<String> {
-    let requested = view
-        .columns
-        .as_ref()
-        .filter(|columns| !columns.is_empty())
-        .map_or_else(
-            || {
-                let mut fallback = Vec::new();
-                if let Some(x) = &view.x {
-                    fallback.push(x.as_str());
-                }
-                if let Some(dimensions) = &view.dimensions {
-                    fallback.extend(dimensions.iter().map(String::as_str));
-                }
-                if let Some(measures) = &view.measures {
-                    fallback.extend(measures.iter().map(String::as_str));
-                }
-                fallback
-            },
-            |columns| columns.iter().map(String::as_str).collect(),
-        );
-
-    let mut columns = Vec::new();
-    for key in requested {
-        if dataset.columns.iter().any(|column| column.key == key)
-            && !columns.iter().any(|column| column == key)
-        {
-            columns.push(key.to_owned());
-        }
-    }
-    columns
-}
-
 fn slug(value: &str, fallback: usize) -> String {
     let slug = value
         .chars()
@@ -273,9 +244,4 @@ fn slug(value: &str, fallback: usize) -> String {
     } else {
         slug
     }
-}
-
-#[allow(dead_code)]
-fn _dataset_is_empty(dataset: &Dataset) -> bool {
-    dataset.columns.is_empty() && dataset.rows.is_empty()
 }
