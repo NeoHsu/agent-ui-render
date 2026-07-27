@@ -7,11 +7,9 @@ import argparse
 import concurrent.futures
 import contextlib
 import html
-from html.parser import HTMLParser
 import json
 import math
 import os
-from pathlib import Path
 import random
 import re
 import shutil
@@ -20,6 +18,8 @@ import subprocess
 import sys
 import threading
 import time
+from html.parser import HTMLParser
+from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -213,7 +213,7 @@ def expected_values(case: dict[str, Any]) -> list[Any]:
     return [value for value in values if value is not None]
 
 
-def number_candidates(value: int | float) -> list[str]:
+def number_candidates(value: float) -> list[str]:
     if isinstance(value, bool):
         return [str(value).lower()]
     number = safe_float(value)
@@ -1220,6 +1220,69 @@ def prepare_workspace(
                     shutil.copy2(system_path, target_system)
 
 
+def project_output_path(path: Path, label: str) -> Path:
+    root = ROOT.resolve()
+    candidate = path.resolve()
+    try:
+        candidate.relative_to(root)
+    except ValueError as error:
+        raise SystemExit(
+            f"{label} must stay inside the project root: {candidate}"
+        ) from error
+    return candidate
+
+
+def publish_aggregate(workspace: Path, publish_dir: Path) -> None:
+    if workspace == publish_dir:
+        raise SystemExit("--publish-dir must differ from --workspace")
+    commit = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    status = subprocess.run(
+        ["git", "status", "--porcelain=v1", "--untracked-files=all"],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    working_tree_clean = not status
+
+    publish_dir.mkdir(parents=True, exist_ok=True)
+    benchmark = json.loads((workspace / "benchmark.json").read_text())
+    metadata = benchmark.get("metadata")
+    if isinstance(metadata, dict) and "skill_path" in metadata:
+        metadata["skill_path"] = str(SKILL_DIR.relative_to(ROOT))
+    (publish_dir / "benchmark.json").write_text(
+        json.dumps(benchmark, ensure_ascii=False, indent=2) + "\n"
+    )
+    for name in ("benchmark.md", "analysis-notes.json"):
+        shutil.copy2(workspace / name, publish_dir / name)
+    manifest = {
+        "project_commit": commit,
+        "working_tree_clean": working_tree_clean,
+        "project_commit_is_exact": working_tree_clean,
+        "source_workspace": str(workspace.relative_to(ROOT.resolve())),
+        "published_files": [
+            "benchmark.json",
+            "benchmark.md",
+            "analysis-notes.json",
+        ],
+        "raw_model_responses_included": False,
+        "note": (
+            "Aggregate metrics contain no model response bodies, screenshots, or "
+            "absolute local paths. The commit identifies the exact source only when "
+            "working_tree_clean is true."
+        ),
+    }
+    (publish_dir / "manifest.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
+    )
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workspace", type=Path, default=DEFAULT_WORKSPACE)
@@ -1228,7 +1291,23 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--repetitions", type=int, default=3)
     parser.add_argument("--max-workers", type=int, default=4)
     parser.add_argument("--max-attempts", type=int, default=2)
-    parser.add_argument("--max-budget-usd", type=float, default=1.0)
+    parser.add_argument(
+        "--max-budget-usd",
+        type=float,
+        default=1.0,
+        help="Hard Claude CLI budget for each attempt (default: 1.0)",
+    )
+    parser.add_argument(
+        "--max-total-budget-usd",
+        type=float,
+        default=10.0,
+        help="Reject a run whose per-attempt caps could exceed this total (default: 10.0)",
+    )
+    parser.add_argument(
+        "--publish-dir",
+        type=Path,
+        help="Copy sanitized aggregate results and revision cleanliness metadata",
+    )
     parser.add_argument(
         "--case",
         action="append",
@@ -1246,6 +1325,24 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def validate_run_limits(args: argparse.Namespace, job_count: int) -> float:
+    for name in ("repetitions", "max_workers", "max_attempts"):
+        if getattr(args, name) < 1:
+            raise SystemExit(f"--{name.replace('_', '-')} must be a positive integer")
+    for name in ("max_budget_usd", "max_total_budget_usd"):
+        value = getattr(args, name)
+        if not math.isfinite(value) or value <= 0:
+            raise SystemExit(f"--{name.replace('_', '-')} must be a positive number")
+    worst_case = job_count * args.max_attempts * args.max_budget_usd
+    if worst_case > args.max_total_budget_usd + 1e-9:
+        raise SystemExit(
+            f"worst-case API spend ${worst_case:.2f} exceeds "
+            f"--max-total-budget-usd ${args.max_total_budget_usd:.2f}; lower "
+            "--max-budget-usd/--max-attempts or explicitly raise the total cap"
+        )
+    return worst_case
+
+
 def main() -> int:
     args = parse_args()
     binary = args.binary.resolve()
@@ -1255,7 +1352,9 @@ def main() -> int:
     if not chrome.is_file():
         raise SystemExit(f"Google Chrome not found: {chrome}")
     cases = load_cases(set(args.cases) if args.cases else None)
-    workspace = args.workspace.resolve()
+    job_count = len(cases) * args.repetitions * len(CONFIG_NAMES)
+    worst_case_budget = validate_run_limits(args, job_count)
+    workspace = project_output_path(args.workspace, "--workspace")
     systems_dir = workspace / "systems"
     systems_dir.mkdir(parents=True, exist_ok=True)
     direct_system_path = systems_dir / "direct-html.txt"
@@ -1293,7 +1392,8 @@ def main() -> int:
                 )
     random.Random(20260710).shuffle(jobs)
     print(
-        f"Running {len(jobs)} calls/configurations in {workspace} with max_workers={args.max_workers}",
+        f"Running {len(jobs)} configurations in {workspace} with "
+        f"max_workers={args.max_workers}; worst-case API cap ${worst_case_budget:.2f}",
         flush=True,
     )
     results: list[dict[str, Any]] = []
@@ -1321,6 +1421,10 @@ def main() -> int:
             results.append(result)
 
     benchmark = aggregate(results, workspace, args.model, args.repetitions)
+    if args.publish_dir:
+        publish_dir = project_output_path(args.publish_dir, "--publish-dir")
+        publish_aggregate(workspace, publish_dir)
+        print(f"Published sanitized aggregate: {publish_dir}")
     print(f"Benchmark complete: {workspace / 'benchmark.md'}")
     print(json.dumps(benchmark["token_efficiency"], indent=2))
     return 0

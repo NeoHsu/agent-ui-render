@@ -1,7 +1,15 @@
-# Visual-quality analysis: direct HTML vs agent-ui-render
+# Historical v0.1 visual-quality analysis: direct HTML vs agent-ui-render
 
 - Date: 2026-07-10
 - Source: formal `claude-sonnet-5` benchmark, 10 cases × 3 repetitions
+- Project commit: `ca173c9` (`v0.1.0`)
+
+> Historical status: the renderer subsequently implemented grouped multi-measure
+> bars, locale-aware currency, derived view titles, labeled axes and scatter
+> points, mixed-unit facets, responsive two-column composition, deliberate theme
+> guidance, non-color line patterns, and richer interactions. The observations
+> below explain the v0.1 baseline; they are not a current v0.5.x scorecard. A
+> fresh blind screenshot benchmark remains required for a current comparison.
 
 ## Executive finding
 
@@ -64,7 +72,7 @@ renderer improvements can raise quality without increasing model output.
 The target should therefore be **bespoke-looking deterministic templates**, not
 reintroducing arbitrary model-authored CSS or JavaScript.
 
-## Recommended roadmap
+## Recommended roadmap recorded at v0.1
 
 ### P0 — semantic and chart correctness
 

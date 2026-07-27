@@ -6,10 +6,12 @@ This benchmark compares two ways of producing the same self-contained report:
 - `with_skill`: Claude receives the full `agent-ui-render` skill and references,
   authors compact JSON, and the native CLI validates and renders it.
 
-The formal suite contains 10 paired cases at three complexity levels and runs
-three repetitions per configuration (60 configurations total). Both sides use
-the same model, effort, source facts, fresh context, repair limit, and browser
-acceptance checks.
+The historical baseline suite contains 10 paired cases at three complexity
+levels and runs three repetitions per configuration (60 configurations total).
+Both sides use the same model, effort, source facts, fresh context, repair limit,
+and browser acceptance checks. The tracked published result currently describes
+v0.1 commit `ca173c9`; run the harness again before making claims about a newer
+Skill or renderer.
 
 ## Run
 
@@ -19,8 +21,14 @@ Prerequisites:
 - `target/release/agent-ui-render`
 - Google Chrome at the default macOS path (override with `--chrome`)
 
+A full 60-configuration run requires an explicit worst-case spend envelope. For
+example, the following permits at most `$18` (60 configurations × 2 attempts ×
+`$0.15` per Claude invocation); choose limits appropriate for the active account:
+
 ```bash
-python3 benchmarks/token-ab/run.py
+python3 benchmarks/token-ab/run.py \
+  --max-budget-usd 0.15 \
+  --max-total-budget-usd 18
 ```
 
 Useful options:
@@ -29,12 +37,24 @@ Useful options:
 # One-case smoke run
 python3 benchmarks/token-ab/run.py --case subscription-kpis --repetitions 1
 
-# Resume or change concurrency
-python3 benchmarks/token-ab/run.py --max-workers 4
+# Resume or change concurrency using the same acknowledged spend envelope
+python3 benchmarks/token-ab/run.py \
+  --max-workers 4 \
+  --max-budget-usd 0.15 \
+  --max-total-budget-usd 18
+
+# Also publish sanitized aggregate evidence with revision cleanliness metadata
+python3 benchmarks/token-ab/run.py \
+  --max-budget-usd 0.15 \
+  --max-total-budget-usd 18 \
+  --publish-dir benchmarks/token-ab/results/current
 ```
 
+The harness rejects non-positive limits and any run whose per-attempt caps could
+exceed `--max-total-budget-usd`; it never silently expands the spend envelope.
 Runs are resumable. Raw responses, exact API usage, validation evidence,
-screenshots, grading, and aggregate reports are written under:
+screenshots, grading, and aggregate reports are written under the ignored
+workspace:
 
 ```text
 target/token-ab/formal-sonnet-5/iteration-1/
@@ -53,5 +73,9 @@ The report separates:
 - paired savings with bootstrap 95% confidence intervals.
 
 CLI-generated HTML size is intentionally excluded from model output tokens. The
-`with_skill` input total includes the full skill and both bundled references on
-every uncached invocation.
+`with_skill` input total includes the full v1 Skill and its two required v1
+references on every uncached invocation. `--publish-dir` copies only sanitized
+aggregate files plus the base commit and working-tree cleanliness state; raw
+model responses and screenshots stay in the ignored workspace unless deliberately
+archived elsewhere. Treat the commit as exact evidence only when
+`working_tree_clean` is `true`.

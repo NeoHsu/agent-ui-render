@@ -1,0 +1,45 @@
+{
+  "status": "historical-baseline",
+  "date": "2026-07-10",
+  "projectCommit": "ca173c9",
+  "projectVersion": "0.1.0",
+  "model": "claude-sonnet-5",
+  "effort": "medium",
+  "cases": 10,
+  "repetitions": 3,
+  "pairedRuns": 30,
+  "totalRuns": 60,
+  "configurations": {
+    "directHtml": {
+      "meanEffectiveInputTokens": 1313,
+      "meanOutputTokens": 5184,
+      "meanTotalTokens": 6497,
+      "meanApiCostUsd": 0.0817,
+      "meanDurationSeconds": 37.25,
+      "validArtifacts": 30
+    },
+    "agentUiRender": {
+      "meanEffectiveInputTokens": 8566,
+      "meanOutputTokens": 344,
+      "meanTotalTokens": 8910,
+      "meanApiCostUsd": 0.0098,
+      "meanDurationSeconds": 3.82,
+      "validArtifacts": 30
+    }
+  },
+  "pairedBootstrap": {
+    "outputTokenSavingsFraction": 0.934,
+    "outputTokenSavingsCi95": [0.924, 0.942],
+    "totalTokenSavingsFraction": -0.371,
+    "totalTokenSavingsCi95": [-0.535, -0.219],
+    "apiCostSavingsFraction": 0.88,
+    "apiCostSavingsCi95": [0.853, 0.899]
+  },
+  "totalBenchmarkApiCostUsd": 2.7441,
+  "rawArtifactsTracked": false,
+  "notes": [
+    "This is a machine-readable transcription of formal-sonnet-5.md, not a fresh v0.5.x run.",
+    "Negative total-token savings means total input-plus-output volume increased.",
+    "Use run.py --publish-dir with explicit per-attempt and total budget flags after a fresh run."
+  ]
+}

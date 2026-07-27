@@ -1,4 +1,4 @@
-# Formal token-efficiency validation
+# Historical v0.1 token-efficiency baseline
 
 - Date: 2026-07-10
 - Project commit: `ca173c9` (`v0.1.0`)
@@ -52,13 +52,19 @@ and repeated Skill context benefits from prompt caching.
 CLI-generated HTML bytes are excluded from model output tokens. API usage comes
 directly from Claude CLI result envelopes rather than character-count estimates.
 
-## Raw artifacts
+## Evidence availability
 
-Raw responses, API usage, validation evidence, grading files, screenshots,
-aggregate JSON, and the static review viewer are stored at:
+The tracked [machine-readable summary](formal-sonnet-5.summary.json) mirrors the
+aggregate values in this report. Raw responses, API usage, validation evidence,
+grading files, screenshots, aggregate JSON, and the static review viewer were
+stored locally at:
 
 ```text
 target/token-ab/formal-sonnet-5/iteration-1/
 ```
 
-Open `review.html` to inspect paired qualitative outputs and formal grades.
+Those raw artifacts are not tracked in Git, so this report should be treated as
+a historical v0.1 baseline rather than independently auditable current evidence.
+Use `run.py --publish-dir <directory>` with explicit per-attempt and total budget
+flags on a fresh run to retain sanitized aggregate JSON, Markdown, analysis
+notes, the base commit, and the working-tree cleanliness state.
