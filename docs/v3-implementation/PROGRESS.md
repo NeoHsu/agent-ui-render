@@ -1,0 +1,95 @@
+# Compact v3 implementation progress
+
+## Pinned state
+
+- Integration branch: `feat/v3-contract`
+- Initial base:
+  `482c3f864f92d9392081c660ddf45ea625d3a458`
+- Base release: `v0.5.1`
+- Source Gist revision:
+  `7d5b86d54138a3a32eb5b631219b1f9f5ec467d8`
+- Source Gist SHA-256:
+  `70b6c554c905598378e136457a9074f247702e4bc12cf1ab960f01cc5af51803`
+- Target release: `v0.6.0`
+
+Do not add machine-specific absolute paths, credentials, private report data, or
+paid benchmark prompts to this file.
+
+## Task ledger
+
+| Task | State | Completion commit | Gate |
+| --- | --- | --- | --- |
+| `TASK-00` | Accepted; commit pending | Pending | None |
+| `TASK-01` | Blocked | Pending | `TASK-00` commit |
+| `TASK-02` | Blocked | Pending | `TASK-01` commit |
+| `TASK-03` | Blocked | Pending | `TASK-02` commit |
+| `TASK-04` | Blocked | Pending | `TASK-03` commit |
+| `TASK-05` | Blocked | Pending | `TASK-04` commit |
+
+The orchestrator replaces `Pending` with exact commit hashes between tasks. An
+implementation agent must stop rather than infer a missing hash.
+
+## Contract review
+
+The proposed ADR records these decisions for maintainer acceptance:
+
+- [x] Version 3 remains additive and versions 1 and 2 stay closed.
+- [x] Panel emptiness and duplicate-label comparison are deterministic.
+- [x] `info` and `span` apply only to outermost report view tuples.
+- [x] Dynamic theme changes rerender mounted Vega views safely.
+- [x] Dynamic static output uses the configured light theme.
+- [x] Fixed static output preserves its fixed theme.
+- [x] Rich print covers the active panel; static output covers all panels.
+- [x] Runtime theme control conflicts with non-empty trusted theme tokens.
+- [x] Heading context is explicit in Rust and Vue renderers.
+- [x] Fragment sync supports external hash changes and host opt-out.
+- [x] Performance and screenshot gates use the recorded fixed values.
+- [x] Partial tasks are not merged to `main`.
+
+The maintainer accepted ADR 0001 on 2026-07-28. `TASK-01` may start after the
+exact `TASK-00` commit is supplied as its base.
+
+## Baseline evidence
+
+The initial base has the following verified evidence:
+
+- CI run `30288836195`: success.
+- Release run `30289508521`: success.
+- GitHub Release `v0.5.1`: 17 assets.
+- Rust source diagnostics: no errors.
+- Vue and TypeScript source diagnostics: no errors.
+- Full bundle: 878,625 raw and 304,289 gzip bytes.
+- Lite bundle: 97,400 raw and 36,196 gzip bytes.
+- Generated assets match the base commit.
+
+## External gates
+
+These gates are outside coding-agent authority:
+
+- [x] Maintainer accepts ADR 0001.
+- [ ] `main` branch protection or an equivalent ruleset is enabled.
+- [ ] Final implementation branch is pushed.
+- [ ] Protected pull request is reviewed and merged.
+- [ ] Any paid benchmark receives an explicit budget approval.
+- [ ] `v0.6.0` tag and GitHub Release receive explicit approval.
+- [ ] Published artifacts are downloaded and independently verified.
+
+Current repository inspection found no branch protection and no active ruleset.
+Do not change that state without explicit authorization.
+
+## Update template
+
+Use this block when handing a completed task to the orchestrator:
+
+```text
+Task:
+Base commit:
+Completion commit:
+Changed paths:
+Checks passed:
+Diagnostics:
+Measured budgets:
+Deferred findings:
+External gates touched: none
+Push/merge/tag/release/settings changes: none
+```
