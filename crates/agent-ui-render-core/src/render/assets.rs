@@ -383,5 +383,6 @@ fn report_uses_advanced_charts(input: &Report) -> bool {
     input
         .views
         .iter()
+        .chain(input.panels.iter().flat_map(|panel| panel.views.iter()))
         .any(|view| view.intent == crate::domain::VIEW_INTENT_CHART && view.spec.is_some())
 }

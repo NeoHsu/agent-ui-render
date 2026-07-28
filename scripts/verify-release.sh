@@ -8,6 +8,15 @@ BIN="$ROOT/target/release/agent-ui-render"
 TMPDIR="$(mktemp -d)"
 trap 'rm -rf "$TMPDIR"' EXIT
 
+assert_not_contains() {
+	local pattern="$1"
+	local file="$2"
+	if grep -Fq -- "$pattern" "$file"; then
+		echo "unexpected '$pattern' in $file" >&2
+		exit 1
+	fi
+}
+
 cargo build --release --bin agent-ui-render
 
 EXPECTED_VERSION="$(
@@ -24,7 +33,7 @@ if [[ "${GITHUB_REF_TYPE:-}" == "tag" && "${GITHUB_REF_NAME:-}" != "v$EXPECTED_V
 	exit 1
 fi
 
-for schema in compact compact-v2 normalized normalized-v2 spec spec-v2 config; do
+for schema in compact compact-v2 compact-v3 normalized normalized-v2 normalized-v3 spec spec-v2 spec-v3 config; do
 	"$BIN" schema print "$schema" >"$TMPDIR/$schema.schema.json"
 	python3 -m json.tool "$TMPDIR/$schema.schema.json" >/dev/null
 done
@@ -42,8 +51,8 @@ python3 -m json.tool "$TMPDIR/revenue.spec.json" >/dev/null
 "$BIN" render static-html examples/revenue-overview.input.json "$TMPDIR/revenue.static.html"
 grep -q 'agent-ui-root' "$TMPDIR/revenue.html"
 grep -q 'agent-ui-payload' "$TMPDIR/revenue.html"
-! grep -q 'External Vega resource blocked' "$TMPDIR/revenue.html"
-! grep -q "'unsafe-eval'" "$TMPDIR/revenue.html"
+assert_not_contains 'External Vega resource blocked' "$TMPDIR/revenue.html"
+assert_not_contains "'unsafe-eval'" "$TMPDIR/revenue.html"
 test "$(wc -c <"$TMPDIR/revenue.html")" -lt 250000
 grep -q 'agent-ui-render' "$TMPDIR/revenue.static.html"
 grep -q 'Revenue Overview' "$TMPDIR/revenue.static.html"
@@ -57,5 +66,128 @@ grep -q 'vega-chart' "$TMPDIR/charts.html"
 grep -q 'External Vega resource blocked' "$TMPDIR/charts.html"
 grep -q "'unsafe-eval'" "$TMPDIR/charts.html"
 grep -q 'Interactive line chart' "$TMPDIR/charts.static.html"
+
+cat >"$TMPDIR/v3-lite.json" <<'JSON'
+{
+  "version": 3,
+  "t": "Synthetic Fleet Review",
+  "themeControl": {
+    "light": "report-light",
+    "dark": "technical-dark",
+    "default": "system"
+  },
+  "d": [[
+    "coverage",
+    [["stage", "s"], ["agents", "n"]],
+    [["Active", 100], ["Baseline", 64]]
+  ]],
+  "m": [["Active agents", 100, "n"]],
+  "panels": [
+    [
+      "overview",
+      "Overview",
+      {
+        "s": "Synthetic aggregate summary.",
+        "info": "Uses invented aggregate values.",
+        "v": [[
+          "b",
+          0,
+          0,
+          [1],
+          {
+            "t": "Synthetic coverage",
+            "info": "Rows are invented.",
+            "span": "half"
+          }
+        ]]
+      }
+    ],
+    [
+      "records",
+      "Records",
+      {
+        "v": [[
+          "r",
+          0,
+          [0, 1],
+          {
+            "t": "Synthetic records",
+            "info": "Rows are invented.",
+            "span": "full"
+          }
+        ]]
+      }
+    ]
+  ]
+}
+JSON
+python3 - "$TMPDIR/v3-lite.json" "$TMPDIR/v3-full.json" <<'PY'
+import json
+import sys
+
+source, destination = sys.argv[1:]
+with open(source, encoding="utf-8") as handle:
+    payload = json.load(handle)
+payload["panels"][0][2]["v"][0][0] = "ln"
+with open(destination, "w", encoding="utf-8") as handle:
+    json.dump(payload, handle, indent=2)
+    handle.write("\n")
+PY
+
+"$BIN" validate "$TMPDIR/v3-lite.json"
+"$BIN" normalize "$TMPDIR/v3-lite.json" "$TMPDIR/v3.normalized.json"
+"$BIN" plan "$TMPDIR/v3-lite.json" "$TMPDIR/v3.spec.json"
+"$BIN" render html "$TMPDIR/v3-lite.json" "$TMPDIR/v3-lite.html"
+"$BIN" render static-html "$TMPDIR/v3-lite.json" "$TMPDIR/v3.static.html"
+"$BIN" render vue "$TMPDIR/v3-lite.json" "$TMPDIR/Report.vue"
+python3 -m json.tool "$TMPDIR/v3.normalized.json" >/dev/null
+python3 -m json.tool "$TMPDIR/v3.spec.json" >/dev/null
+grep -q '"version":3' "$TMPDIR/v3-lite.html"
+assert_not_contains 'External Vega resource blocked' "$TMPDIR/v3-lite.html"
+assert_not_contains "'unsafe-eval'" "$TMPDIR/v3-lite.html"
+test "$(wc -c <"$TMPDIR/v3-lite.html")" -lt 250000
+grep -q 'class="card report-toc"' "$TMPDIR/v3.static.html"
+grep -q 'id="panel-overview"' "$TMPDIR/v3.static.html"
+grep -q 'id="panel-records"' "$TMPDIR/v3.static.html"
+test "$(grep -c '<details class="methodology-content" open>' "$TMPDIR/v3.static.html")" -eq 3
+test "$(grep -c '<footer class="footer">' "$TMPDIR/v3.static.html")" -eq 1
+assert_not_contains '<script' "$TMPDIR/v3.static.html"
+grep -q 'data-theme="report-light"' "$TMPDIR/v3.static.html"
+
+"$BIN" render html "$TMPDIR/v3-full.json" "$TMPDIR/v3-full.html"
+grep -q 'External Vega resource blocked' "$TMPDIR/v3-full.html"
+grep -q "'unsafe-eval'" "$TMPDIR/v3-full.html"
+
+VUE_TSC="$ROOT/renderer-vue/node_modules/.bin/vue-tsc"
+if [[ ! -x "$VUE_TSC" ]]; then
+	echo "missing frozen Vue toolchain; run bun install --frozen-lockfile in renderer-vue" >&2
+	exit 1
+fi
+ln -s "$ROOT/renderer-vue/node_modules" "$TMPDIR/node_modules"
+cat >"$TMPDIR/tsconfig.json" <<'JSON'
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "skipLibCheck": true,
+    "allowSyntheticDefaultImports": true,
+    "esModuleInterop": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"]
+  },
+  "include": [
+    "Report.vue",
+    "agent-ui-renderer/**/*.ts",
+    "agent-ui-renderer/**/*.vue"
+  ]
+}
+JSON
+(
+	cd "$TMPDIR"
+	"$VUE_TSC" --noEmit -p tsconfig.json
+)
 
 echo "release verification OK"

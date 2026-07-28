@@ -2,6 +2,11 @@ use crate::render::escape_html;
 
 #[must_use]
 pub fn markdown_to_html(source: &str) -> String {
+    markdown_to_html_with_heading_offset(source, 2)
+}
+
+#[must_use]
+pub fn markdown_to_html_with_heading_offset(source: &str, heading_offset: usize) -> String {
     let mut parts = Vec::new();
     let mut paragraph = Vec::new();
     let mut list_items: Vec<String> = Vec::new();
@@ -61,7 +66,7 @@ pub fn markdown_to_html(source: &str) -> String {
         if let Some((level, text)) = heading(trimmed) {
             flush_paragraph(&mut parts, &mut paragraph);
             flush_list(&mut parts, &mut list_items, &mut list_ordered);
-            let level = (level + 2).min(6);
+            let level = (level + heading_offset).min(6);
             parts.push(format!(
                 "<h{level}>{}</h{level}>",
                 inline_markdown_to_html(text.trim())

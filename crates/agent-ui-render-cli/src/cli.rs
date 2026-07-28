@@ -50,9 +50,9 @@ pub enum OutputFormat {
 pub enum Command {
     /// Validate an Agent UI input payload
     Validate(InputCommand),
-    /// Normalize compact v1/v2 input to schema=ui.input.normalized while preserving its version
+    /// Normalize compact v1/v2/v3 input to schema=ui.input.normalized while preserving its version
     Normalize(IoCommand),
-    /// Plan compact v1/v2 input into schema=ui.spec while preserving its version
+    /// Plan compact v1/v2/v3 input into schema=ui.spec while preserving its version
     Plan(IoCommand),
     /// Render previews and handoff artifacts
     Render(RenderCommand),
@@ -130,9 +130,12 @@ pub enum SchemaAction {
 pub enum SchemaName {
     Compact,
     CompactV2,
+    CompactV3,
     Normalized,
     NormalizedV2,
+    NormalizedV3,
     Spec,
     SpecV2,
+    SpecV3,
     Config,
 }

@@ -32,10 +32,13 @@ use crate::{
 
 const COMPACT_SCHEMA: &str = include_str!("../../../../schemas/v1/compact.schema.json");
 const COMPACT_V2_SCHEMA: &str = include_str!("../../../../schemas/v2/compact.schema.json");
+const COMPACT_V3_SCHEMA: &str = include_str!("../../../../schemas/v3/compact.schema.json");
 const NORMALIZED_SCHEMA: &str = include_str!("../../../../schemas/v1/normalized.schema.json");
 const NORMALIZED_V2_SCHEMA: &str = include_str!("../../../../schemas/v2/normalized.schema.json");
+const NORMALIZED_V3_SCHEMA: &str = include_str!("../../../../schemas/v3/normalized.schema.json");
 const SPEC_SCHEMA: &str = include_str!("../../../../schemas/v1/spec.schema.json");
 const SPEC_V2_SCHEMA: &str = include_str!("../../../../schemas/v2/spec.schema.json");
+const SPEC_V3_SCHEMA: &str = include_str!("../../../../schemas/v3/spec.schema.json");
 const CONFIG_SCHEMA: &str = include_str!("../../../../schemas/config.schema.json");
 
 pub fn validate(command: &InputCommand, global: &GlobalArgs) -> anyhow::Result<()> {
@@ -83,6 +86,7 @@ pub fn render_html(command: &RenderFileCommand, global: &GlobalArgs) -> anyhow::
         .apply_to_options(ValidationOptions::default());
     let payload = read_json(&command.input, options.limits.max_input_bytes)?;
     let normalized = validated_normalized_payload(&payload, global, &options)?;
+    ensure_render_configuration(&normalized, &config)?;
     let html = render_vue_html_shell_with_theme_tokens_and_language(
         &normalized,
         &config.theme_tokens,
@@ -107,6 +111,7 @@ pub fn render_static_html(command: &RenderFileCommand, global: &GlobalArgs) -> a
         .apply_to_options(ValidationOptions::default());
     let payload = read_json(&command.input, options.limits.max_input_bytes)?;
     let normalized = validated_normalized_payload(&payload, global, &options)?;
+    ensure_render_configuration(&normalized, &config)?;
     let html = render_static_html_document(
         &normalized,
         &config.theme_tokens,
@@ -131,6 +136,7 @@ pub fn render_vue(command: &VueRenderCommand, global: &GlobalArgs) -> anyhow::Re
         .apply_to_options(ValidationOptions::default());
     let payload = read_json(&command.input, options.limits.max_input_bytes)?;
     let normalized = validated_normalized_payload(&payload, global, &options)?;
+    ensure_render_configuration(&normalized, &config)?;
     let wrapper = render_vue_wrapper_with_theme_tokens(&normalized, &config.theme_tokens);
     let renderer_dir = replace_vue_handoff(
         &command.output_path,
@@ -154,10 +160,13 @@ pub fn schema(command: &SchemaCommand, global: &GlobalArgs) -> anyhow::Result<()
             let source = match schema {
                 SchemaName::Compact => COMPACT_SCHEMA,
                 SchemaName::CompactV2 => COMPACT_V2_SCHEMA,
+                SchemaName::CompactV3 => COMPACT_V3_SCHEMA,
                 SchemaName::Normalized => NORMALIZED_SCHEMA,
                 SchemaName::NormalizedV2 => NORMALIZED_V2_SCHEMA,
+                SchemaName::NormalizedV3 => NORMALIZED_V3_SCHEMA,
                 SchemaName::Spec => SPEC_SCHEMA,
                 SchemaName::SpecV2 => SPEC_V2_SCHEMA,
+                SchemaName::SpecV3 => SPEC_V3_SCHEMA,
                 SchemaName::Config => CONFIG_SCHEMA,
             };
             if global.pretty {
@@ -167,6 +176,15 @@ pub fn schema(command: &SchemaCommand, global: &GlobalArgs) -> anyhow::Result<()
                 write_stdout_line(source)?;
             }
         }
+    }
+    Ok(())
+}
+
+fn ensure_render_configuration(input: &Report, config: &RuntimeConfig) -> anyhow::Result<()> {
+    if input.version == 3 && input.theme_control.is_some() && !config.theme_tokens.is_empty() {
+        anyhow::bail!(
+            "themeTokens cannot be combined with version 3 themeControl; remove themeTokens or use a fixed payload theme"
+        );
     }
     Ok(())
 }

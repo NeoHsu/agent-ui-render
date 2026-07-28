@@ -24,6 +24,19 @@ fn markdown_renderer_escapes_or_drops_unsafe_inline_content() {
 }
 
 #[test]
+fn markdown_heading_offsets_are_explicit_and_bounded() {
+    let source = "# Primary\n\n### Tertiary";
+    assert_eq!(
+        markdown_to_html(source),
+        "<h3>Primary</h3>\n<h5>Tertiary</h5>"
+    );
+    assert_eq!(
+        markdown_to_html_with_heading_offset(source, 3),
+        "<h4>Primary</h4>\n<h6>Tertiary</h6>"
+    );
+}
+
+#[test]
 fn markdown_security_fixture_matches_static_policy() -> Result<(), Box<dyn Error>> {
     let cases: Value = serde_json::from_str(MARKDOWN_SECURITY_CASES)?;
     for case in cases

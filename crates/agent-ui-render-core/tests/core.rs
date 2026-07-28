@@ -1,10 +1,10 @@
 use std::{collections::BTreeSet, error::Error, io, path::PathBuf, process::Command};
 
 use agent_ui_render_core::{
-    DocumentLanguage, Limits, RuntimeConfig, ThemeTokens, ValidationOptions,
+    DocumentLanguage, Limits, Report, RuntimeConfig, ThemeTokens, ValidationOptions,
     chart::{bar_orientation_for_view, chart_kind_for_view},
     domain, is_safe_css_color_value,
-    markdown::markdown_to_html,
+    markdown::{markdown_to_html, markdown_to_html_with_heading_offset},
     normalize_report, plan_ui_spec,
     render::{
         RENDERER_JS, RENDERER_LITE_JS, render_static_html_with_theme_tokens,

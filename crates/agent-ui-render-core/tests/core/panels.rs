@@ -568,6 +568,86 @@ fn v3_view_metadata_is_outermost_only() {
 }
 
 #[test]
+fn v3_static_html_expands_all_panels_and_methodology() -> Result<(), Box<dyn Error>> {
+    let mut report = normalize_report(&compact_v3_payload())?.input;
+    report.markdown.push(domain::MarkdownSection {
+        title: Some("Global narrative".to_owned()),
+        content: "# Global detail".to_owned(),
+    });
+    report.panels[0].markdown.push(domain::MarkdownSection {
+        title: Some("Panel narrative".to_owned()),
+        content: "# Panel detail".to_owned(),
+    });
+
+    let html = render_static_html(&report);
+    assert!(html.contains("data-theme=\"report-light\""));
+    assert!(html.contains("class=\"card report-toc\""));
+    assert!(html.contains("href=\"#panel-overview\""));
+    assert!(html.contains("href=\"#panel-trend\""));
+    assert!(html.contains("href=\"#panel-records\""));
+    let overview = html.find("id=\"panel-overview\"").expect("overview panel");
+    let trend = html.find("id=\"panel-trend\"").expect("trend panel");
+    let records = html.find("id=\"panel-records\"").expect("records panel");
+    assert!(overview < trend && trend < records);
+    assert!(html.contains("<h2>Global narrative</h2>"));
+    assert!(html.contains("<h3>Global detail</h3>"));
+    assert!(html.contains("<h3>Panel narrative</h3>"));
+    assert!(html.contains("<h4>Panel detail</h4>"));
+    assert!(html.contains("<h3>Coverage</h3>"));
+    assert_eq!(
+        html.matches("<details class=\"methodology-content\" open>")
+            .count(),
+        3
+    );
+    assert_eq!(html.matches("<footer class=\"footer\">").count(), 1);
+    assert!(!html.contains("<script"));
+
+    let mut configured_light = report.clone();
+    configured_light
+        .theme_control
+        .as_mut()
+        .expect("theme control")
+        .light = "executive-clean".to_owned();
+    assert!(render_static_html(&configured_light).contains("data-theme=\"executive-clean\""));
+
+    let mut fixed = report;
+    fixed.theme_control = None;
+    fixed.theme = Some("executive-clean".to_owned());
+    assert!(render_static_html(&fixed).contains("data-theme=\"executive-clean\""));
+    Ok(())
+}
+
+#[test]
+fn v3_rich_html_selects_bundles_for_nested_advanced_views() -> Result<(), Box<dyn Error>> {
+    let lite: Report = serde_json::from_value(normalized_v3_payload())?;
+    let lite_html = render_vue_html_shell(&lite);
+    assert!(!lite_html.contains("External Vega resource blocked"));
+    assert!(!lite_html.contains("'unsafe-eval'"));
+
+    let full = normalize_report(&compact_v3_payload())?.input;
+    let full_html = render_vue_html_shell(&full);
+    assert!(full_html.contains("External Vega resource blocked"));
+    assert!(full_html.contains("'unsafe-eval'"));
+    Ok(())
+}
+
+#[test]
+fn v3_renderers_escape_closing_script_payloads() -> Result<(), Box<dyn Error>> {
+    let mut report: Report = serde_json::from_value(normalized_v3_payload())?;
+    let dangerous = "</script><script>injected()</script>";
+    report.panels[0].summary = Some(dangerous.to_owned());
+
+    let rich = render_vue_html_shell(&report);
+    assert!(rich.contains(r"\u003c/script\u003e\u003cscript\u003einjected()\u003c/script\u003e"));
+    assert!(!rich.contains("</script><script>injected()"));
+
+    let static_html = render_static_html(&report);
+    assert!(static_html.contains("&lt;/script&gt;&lt;script&gt;injected()&lt;/script&gt;"));
+    assert!(!static_html.contains("<script>injected()"));
+    Ok(())
+}
+
+#[test]
 fn v1_and_v2_stay_closed_to_v3_fields() {
     for version in [1, 2] {
         for (field, value) in [
