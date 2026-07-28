@@ -1,6 +1,6 @@
 mod options;
 
-pub(crate) use options::split_view_presentation;
+pub(crate) use options::{ViewPresentation, split_view_presentation};
 
 pub const VERSION: u64 = 3;
 

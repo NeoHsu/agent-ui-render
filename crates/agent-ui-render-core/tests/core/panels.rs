@@ -137,6 +137,171 @@ fn compact_v3_schema_and_validator_accept_governed_panels() -> Result<(), Box<dy
 }
 
 #[test]
+fn compact_v3_normalizes_and_plans_hierarchical_panels() -> Result<(), Box<dyn Error>> {
+    let normalized = normalize_report(&compact_v3_payload())?.input;
+    assert_eq!(normalized.version, domain::FORMAT_VERSION_V3);
+    assert_eq!(normalized.panels.len(), 3);
+    assert_eq!(
+        normalized
+            .theme_control
+            .as_ref()
+            .map(|item| item.default_mode.as_str()),
+        Some("system")
+    );
+    assert_eq!(normalized.panels[0].id, "overview");
+    assert_eq!(
+        normalized.panels[0].views[0].title.as_deref(),
+        Some("Coverage")
+    );
+    assert_eq!(
+        normalized.panels[0].views[0].layout.as_deref(),
+        Some("half")
+    );
+    assert_eq!(
+        normalized.panels[0].views[0].methodology.as_deref(),
+        Some("Active endpoints are the denominator.")
+    );
+    let advanced = &normalized.panels[1].views[0];
+    assert_eq!(advanced.intent, domain::VIEW_INTENT_CHART);
+    assert_eq!(advanced.layout.as_deref(), Some("full"));
+    assert!(advanced.spec.is_some());
+    assert!(!contains_key(
+        advanced.spec.as_ref().expect("advanced spec"),
+        "info"
+    ));
+    assert!(!contains_key(
+        advanced.spec.as_ref().expect("advanced spec"),
+        "span"
+    ));
+
+    let normalized_value = serde_json::to_value(&normalized)?;
+    assert_schema_valid(
+        &schema_validator(NORMALIZED_V3_SCHEMA)?,
+        "normalized compact v3",
+        &normalized_value,
+    );
+
+    let spec = plan_ui_spec(&normalized);
+    assert_schema_valid(&schema_validator(SPEC_V3_SCHEMA)?, "planned v3", &spec);
+    assert_eq!(spec["blocks"][0]["id"], "global_metric_active_agents_1");
+    assert_eq!(spec["panels"][0]["title"], "Overview");
+    assert_eq!(
+        spec["panels"][0]["blocks"][0]["id"],
+        "panel_overview_chart_coverage_1"
+    );
+    assert_eq!(spec["panels"][0]["blocks"][0]["layout"], "half");
+    assert_eq!(
+        spec["panels"][0]["blocks"][0]["methodology"],
+        "Active endpoints are the denominator."
+    );
+    assert_eq!(
+        spec["panels"][1]["blocks"][0]["id"],
+        "panel_trend_chart_coverage_1"
+    );
+    assert_eq!(
+        spec["panels"][2]["blocks"][0]["id"],
+        "panel_records_table_coverage_1"
+    );
+
+    let mut ids = BTreeSet::new();
+    for block in spec["blocks"].as_array().into_iter().flatten() {
+        assert!(ids.insert(block["id"].as_str().expect("global block id")));
+    }
+    for panel in spec["panels"].as_array().into_iter().flatten() {
+        for block in panel["blocks"].as_array().into_iter().flatten() {
+            assert!(ids.insert(block["id"].as_str().expect("panel block id")));
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn v3_global_and_panel_block_order_is_stable() -> Result<(), Box<dyn Error>> {
+    let payload = json!({
+        "version": 3,
+        "d": [["data", [["label", "s"], ["value", "n"]], [["A", 1]]]],
+        "a": [["i", "Global alert"]],
+        "m": [["Global metric", 1]],
+        "i": ["Global insight"],
+        "md": [["Global markdown"]],
+        "v": [["b", 0, 0, [1]]],
+        "as": ["Global assumption"],
+        "panels": [[
+            "one",
+            "One",
+            {
+                "a": [["w", "Panel alert"]],
+                "m": [["Panel metric", 1]],
+                "i": ["Panel insight"],
+                "md": [["Panel markdown"]],
+                "v": [["r", 0]],
+                "as": ["Panel assumption"]
+            }
+        ]]
+    });
+    let spec = plan_ui_spec(&normalize_report(&payload)?.input);
+    let global = spec["blocks"].as_array().expect("global blocks");
+    assert_eq!(
+        global
+            .iter()
+            .map(|block| block["type"].as_str().expect("block type"))
+            .collect::<Vec<_>>(),
+        ["alert", "metric", "text", "markdown", "chart", "text"]
+    );
+    assert_eq!(global[2]["variant"], "insight");
+    assert_eq!(global[5]["variant"], "assumption");
+
+    let panel = spec["panels"][0]["blocks"]
+        .as_array()
+        .expect("panel blocks");
+    assert_eq!(
+        panel
+            .iter()
+            .map(|block| block["type"].as_str().expect("block type"))
+            .collect::<Vec<_>>(),
+        ["alert", "metric", "text", "markdown", "table", "text"]
+    );
+    assert_eq!(panel[2]["variant"], "insight");
+    assert_eq!(panel[5]["variant"], "assumption");
+    Ok(())
+}
+
+fn contains_key(value: &Value, target: &str) -> bool {
+    match value {
+        Value::Object(object) => {
+            object.contains_key(target) || object.values().any(|value| contains_key(value, target))
+        }
+        Value::Array(items) => items.iter().any(|value| contains_key(value, target)),
+        _ => false,
+    }
+}
+
+#[test]
+fn panel_view_normalization_warnings_keep_panel_paths_and_alerts() -> Result<(), Box<dyn Error>> {
+    let payload = json!({
+        "version": 3,
+        "d": [["data", [["label", "s"], ["value", "n"]], [["A", 1]]]],
+        "panels": [
+            ["one", "One", {"v": [["b", 0, 0, [99], {"t": "Invalid"}]]}]
+        ]
+    });
+    let result = normalize_report(&payload)?;
+    assert!(
+        result
+            .warnings
+            .iter()
+            .any(|finding| { finding.path == "$.panels[0][2].v[0]" })
+    );
+    assert_eq!(result.input.panels[0].alerts.len(), 1);
+    assert_eq!(
+        result.input.panels[0].alerts[0].title.as_deref(),
+        Some("Skipped view")
+    );
+    assert!(result.input.alerts.is_empty());
+    Ok(())
+}
+
+#[test]
 fn normalized_v3_schema_and_validator_accept_governed_panels() -> Result<(), Box<dyn Error>> {
     let payload = normalized_v3_payload();
     let report = agent_ui_render_core::validate_normalized_report(&payload);
@@ -428,6 +593,11 @@ fn v1_and_v2_stay_closed_to_v3_fields() {
                 schema_validator(COMPACT_V2_SCHEMA).expect("v2 schema")
             };
             assert!(!schema.is_valid(&payload));
+            let normalized = normalize_report(&payload)
+                .expect("legacy normalizer remains available")
+                .input;
+            assert!(normalized.theme_control.is_none());
+            assert!(normalized.panels.is_empty());
         }
     }
 }

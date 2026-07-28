@@ -20,8 +20,8 @@ paid benchmark prompts to this file.
 | Task | State | Completion commit | Gate |
 | --- | --- | --- | --- |
 | `TASK-00` | Completed | `df0d312c58b275fae614e3f6b64d74fe9a0cb01c` | None |
-| `TASK-01` | In progress; commit pending | Pending | None |
-| `TASK-02` | Blocked | Pending | `TASK-01` commit |
+| `TASK-01` | Completed | `11272ae86e07b706aa7f65723a6be3d620116a9d` | None |
+| `TASK-02` | In progress; commit pending | Pending | None |
 | `TASK-03` | Blocked | Pending | `TASK-02` commit |
 | `TASK-04` | Blocked | Pending | `TASK-03` commit |
 | `TASK-05` | Blocked | Pending | `TASK-04` commit |
