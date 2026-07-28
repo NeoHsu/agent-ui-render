@@ -14,7 +14,7 @@ payloads. It assumes `agent-ui-render` is already installed or available through
              v
 +--------------------------+
 | Author compact JSON      |
-| version: 1 or 2          |
+| version: 1, 2, or 3     |
 +------------+-------------+
              |
              v
@@ -51,10 +51,15 @@ references). Read it before producing non-trivial payloads:
 
 - `skills/agent-ui-render/references/ui-input.md` — full payload contract.
 - `skills/agent-ui-render/references/dataset.md` — dataset and column rules.
+- `skills/agent-ui-render/references/ui-input-v2.md` and `charts-v2.md` —
+  explicit advanced chart tuples.
+- `skills/agent-ui-render/references/ui-input-v3.md` — native multi-panel
+  authoring and hidden-data guidance.
 
-Core rules, in brief: output compact JSON only; use version 1 for semantic
-report views and version 2 only for explicit advanced charts; put shared
-tabular data under top-level `d` and reference it by indexes from views; use
+Core rules, in brief: output compact JSON only; use version 1 for one semantic
+report, version 2 for one report with explicit advanced charts, and version 3
+only when one artifact needs native report panels; put shared tabular data under
+top-level `d` and reference it by indexes from views; use
 `md` and alerts for
 narrative and caveats; never write HTML, CSS, JavaScript, or component/action
 names into payload strings.
@@ -140,10 +145,13 @@ Print JSON Schemas:
 ```bash
 agent-ui-render schema print compact
 agent-ui-render schema print compact-v2
+agent-ui-render schema print compact-v3
 agent-ui-render schema print normalized
 agent-ui-render schema print normalized-v2
+agent-ui-render schema print normalized-v3
 agent-ui-render schema print spec
 agent-ui-render schema print spec-v2
+agent-ui-render schema print spec-v3
 agent-ui-render schema print config
 ```
 
@@ -155,6 +163,24 @@ the project's compact tuple contract; Vega-Lite is an internal renderer and raw
 Vega-Lite JSON is rejected. Images, isotypes, geoshapes, and maps are not
 supported. See `docs/charts-v2.md` and
 `skills/agent-ui-render/references/charts-v2.md`.
+
+## Native tabbed reports
+
+Use compact version 3 when one self-contained report needs multiple named
+sections. Panels reuse top-level datasets and either v1 semantic or v2 advanced
+view tuples. Desktop tabs support Arrow keys, Home, and End; mobile uses a
+labelled selector; direct links use `#panel=<id>` without growing history.
+
+```bash
+agent-ui-render validate --warnings-as-errors examples/v3-tabbed-fleet.input.json
+agent-ui-render render html examples/v3-tabbed-fleet.input.json report.html
+agent-ui-render render static-html examples/v3-tabbed-fleet.input.json report.static.html
+```
+
+Rich HTML mounts only active-panel content and prints that panel. Static HTML
+expands all panels, methodology, and a table of contents. Tabs are not access
+control: all hidden panel data remains embedded in the one-file artifact. Read
+`docs/tabbed-reports-v3.md` before authoring or distributing v3 output.
 
 ## Trusted config
 
@@ -189,7 +215,8 @@ agent-ui-render --config agent-ui-render.config.json render html input.json repo
 
 `documentLanguage` is an optional safe BCP-47 tag used for the generated HTML
 `lang` attribute. It defaults to `en`; examples include `zh-Hant`, `en-US`, and
-`ja`.
+`ja`. Non-empty trusted `themeTokens` cannot be combined with a v3 runtime
+`themeControl`; choose fixed host tokens or runtime theme switching.
 
 ## Common recovery path
 

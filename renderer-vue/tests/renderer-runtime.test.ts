@@ -7,6 +7,8 @@ import {
 
 afterEach(() => {
 	document.body.replaceChildren();
+	document.body.className = "";
+	delete document.body.dataset.theme;
 	delete window.AgentUiRender;
 });
 
@@ -34,6 +36,32 @@ describe("embedded renderer runtime", () => {
 		await nextTick();
 
 		expect(document.querySelector("h1")?.textContent).toBe("Lite report");
+	});
+
+	it("keeps the standalone page theme synchronized with runtime controls", async () => {
+		document.body.className = "agent-ui-standalone";
+		appendPayload(
+			JSON.stringify({
+				schema: "ui.input.normalized",
+				version: 3,
+				title: "Theme report",
+				themeControl: {
+					light: "executive-clean",
+					dark: "technical-dark",
+					default: "light",
+				},
+				panels: [],
+			}),
+			true,
+		);
+		const runtime = createAgentUiRuntime();
+		runtime.autoMount();
+		await nextTick();
+
+		expect(document.body.dataset.theme).toBe("executive-clean");
+		document.querySelector<HTMLButtonElement>(".theme-toggle")?.click();
+		await nextTick();
+		expect(document.body.dataset.theme).toBe("technical-dark");
 	});
 
 	it("reports invalid embedded JSON without exposing parser internals", () => {

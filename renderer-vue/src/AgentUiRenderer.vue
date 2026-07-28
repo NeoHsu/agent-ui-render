@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, type Component, useId } from "vue";
+import { computed, type Component, useId, watch } from "vue";
 import type {
   UIEmphasis,
   UIDensity,
@@ -14,6 +14,10 @@ import ReportPanel from "./components/ReportPanel.vue";
 import ThemeToggle from "./components/ThemeToggle.vue";
 import { usePanelNavigation } from "./composables/usePanelNavigation.js";
 import { useThemeControl } from "./composables/useThemeControl.js";
+
+const emit = defineEmits<{
+  themeChange: [theme: UITheme];
+}>();
 
 const props = withDefaults(
   defineProps<{
@@ -49,6 +53,8 @@ const { theme: themeName, canToggle, toggle } = useThemeControl({
   fixedTheme: computed(() => props.input.theme),
   control: themeControl,
 });
+watch(themeName, (theme) => emit("themeChange", theme), { immediate: true });
+
 const { activeId, activate } = usePanelNavigation({
   panels,
   syncFragment: computed(() => props.syncFragment),

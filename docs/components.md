@@ -26,6 +26,8 @@ Both the rich preview (`render html`) and the static fallback
 +------------------------------------------+
 | Assumptions          as                   |
 +------------------------------------------+
+| v3 panel navigation + active panel        |
++------------------------------------------+
 | Footer               (fixed)              |
 +------------------------------------------+
 ```
@@ -46,7 +48,10 @@ Both the rich preview (`render html`) and the static fallback
 | Bar chart | views `b`, `d` | Horizontal grouped bars by default; `b` switches to vertical grouped bars for 2–8 ordered time categories (dates, quarters, months, weeks, years) with unit-compatible measures. |
 | Pie chart | view `p` | Pie with legend for up to 5 positive categories; otherwise falls back to a bar chart. |
 | Scatter chart | view `s` | Point chart over two numeric columns. |
-| Advanced charts | v2 chart tuples | Vega-Lite SVG with a toolbar lane, 44px-minimum controls, structured tooltips, and optional `sel` interactions. See `docs/charts-v2.md` for the tuple contract and a rendered gallery screenshot. |
+| Advanced charts | v2/v3 advanced chart tuples | Vega-Lite SVG with a toolbar lane, 44px-minimum controls, structured tooltips, and optional `sel` interactions. See `docs/charts-v2.md` for the tuple contract and a rendered gallery screenshot. |
+| Panel navigation | v3 `panels` | WAI-ARIA automatic-activation tabs on desktop and a visibly labelled 44px-minimum selector on mobile. Only active content mounts. |
+| Methodology | v3 `info` | Restricted-Markdown disclosure with pointer/keyboard activation; Escape closes and restores trigger focus. |
+| Theme toggle | v3 `themeControl` | Built-in light/dark control unless a host theme prop takes precedence. Mounted Vega views rebuild on palette changes. |
 | Assumptions | `as` | A muted card titled "Assumptions and limitations" near the footer. |
 | Footer | none | Fixed one-line provenance note. |
 
@@ -60,8 +65,9 @@ required or fetched.
 
 The three payload-selectable options map to `data-theme`, `data-density`, and
 `data-emphasis` attributes that drive renderer CSS. Hosts can override colors
-through trusted config theme tokens (see the README), never through the
-payload.
+through trusted config theme tokens (see the README), never through arbitrary
+payload CSS. Compact v3 may instead declare a governed `themeControl`; it is
+mutually exclusive with non-empty trusted theme tokens.
 
 <!-- markdownlint-disable MD013 -->
 
@@ -76,6 +82,18 @@ payload.
 | | `subtle` | Softens alert intensity: critical drops to error-level colors and warning/info backgrounds lighten. |
 
 <!-- markdownlint-enable MD013 -->
+
+## Version 3 panel composition
+
+Global blocks render before panel navigation. Every panel repeats the same fixed
+block order inside its tabpanel. Report title is `h1`, panel title is `h2`, and
+panel card headings begin at `h3`. Outermost v3 views may request a governed
+`full` or `half` span; precise records and wide chart families default to full.
+On narrow screens every view spans one column.
+
+Tabpanels are organizational, not access control. Inactive content is unmounted
+for resource cleanup, but its normalized data remains embedded in the file.
+See `docs/tabbed-reports-v3.md`.
 
 ## Value formatting
 
@@ -107,7 +125,10 @@ without a sign.
 | Charts | Vue/Vega-Lite SVG with tooltips and interactions | Native Rust SVG for v1 views; v2 charts fall back to an explanation plus projected table |
 | Status badges | Colored badges for status-like table cells | Plain formatted text |
 | JavaScript | Required (embedded bundle) | None |
-| Facts shown | Identical validated normalized data on both paths | |
+| Facts shown | Active v3 panel plus global content | All v3 panels plus global content |
+| v3 navigation | Tabs / mobile selector and `#panel=<id>` | Linked table of contents |
+| v3 methodology | Toggle disclosure | Open `<details>` content |
+| v3 print | Active panel in light runtime theme | Complete report, already expanded |
 
 <!-- markdownlint-enable MD013 -->
 

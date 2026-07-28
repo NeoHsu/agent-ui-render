@@ -12,8 +12,9 @@ Bun, npm, Vue, or `node_modules`.
 
 - Give coding agents a small, safe UI output contract instead of asking them to
   hand-write HTML, CSS, Vue, React, or JavaScript.
-- Convert compact model-authored `version: 1` semantic reports and `version: 2`
-  advanced chart payloads into validated runtime data before anything is rendered.
+- Convert compact model-authored `version: 1` semantic reports, `version: 2`
+  advanced chart payloads, and `version: 3` native multi-panel reports into
+  validated runtime data before anything is rendered.
 - Produce portable preview artifacts for reports, tables, metric cards, charts,
   alerts, and markdown narrative.
 - Keep release artifacts as single native binaries plus installer scripts.
@@ -98,6 +99,17 @@ asking the agent to rewrite the UI.
 The showcase payload lives at
 `docs/assets/screenshots/markdown-brief.input.json`; regenerate all three shots
 from the same source and renderer commit with `make showcase-screenshots`.
+
+Compact v3 renders accessible desktop tabs and a labelled mobile section
+selector while keeping the report in one offline file:
+
+![Synthetic compact v3 tabbed report][shot-v3]
+
+The fully synthetic 11-panel payload is
+`examples/v3-tabbed-fleet.input.json`. Render it with
+`agent-ui-render render html examples/v3-tabbed-fleet.input.json report.html`.
+Regenerate its light, dark, and mobile captures with
+`make v3-showcase-screenshots`.
 
 ## Install
 
@@ -240,7 +252,7 @@ Open `/tmp/revenue.html` in a browser.
 
 ```text
 +------------------------------+
-| Compact payload (v1 or v2)   |
+| Compact payload (v1/v2/v3)   |
 +---------------+--------------+
                 |
                 v
@@ -280,7 +292,11 @@ LLM output small. Compact code mappings live in `wire::compact`; `normalize`
 expands them into the clean `domain::Report` model with
 `schema: "ui.input.normalized"` with the matching input version before planning
 or rendering. Version 2 adds governed chart opcodes backed internally by
-Vega-Lite; raw Vega-Lite specs, images, isotypes, and maps are not accepted.
+Vega-Lite. Version 3 adds governed report panels, methodology metadata, and an
+optional runtime light/dark control while reusing global datasets and existing
+view tuples. Raw Vega-Lite specs, images, isotypes, and maps are not accepted.
+Tabs organize content but are not access control: hidden panel data remains in
+the same single-file artifact. See `docs/tabbed-reports-v3.md`.
 
 ## CLI surface
 
@@ -291,7 +307,7 @@ agent-ui-render plan <input.json> [output.json]
 agent-ui-render render html <input.json> <output.html>
 agent-ui-render render static-html <input.json> <output.html>
 agent-ui-render render vue <input.json> <output.vue>
-agent-ui-render schema print <compact|compact-v2|normalized|normalized-v2|spec|spec-v2|config>
+agent-ui-render schema print <compact|compact-v2|compact-v3|normalized|normalized-v2|normalized-v3|spec|spec-v2|spec-v3|config>
 agent-ui-render completion <shell>
 ```
 
@@ -363,8 +379,9 @@ Build/runtime architecture:
 ```text
 +--------------------------+     bun + Vite      +---------------------------+
 | renderer-vue/src         | ------------------> | generated/               |
-| Vue + CSS + TS sources   |                     | renderer-lite.js (v1)    |
-+--------------------------+                     | renderer.js (v2/Vega)    |
+| Vue + CSS + TS sources   |                     | renderer-lite.js (v1 or  |
+|                          |                     | legacy-only v3)          |
++--------------------------+                     | renderer.js (v2/v3 Vega) |
                                                  | renderer.css             |
                                                  +-------------+-------------+
                                                                |
@@ -388,6 +405,8 @@ Build/runtime architecture:
 - `docs/cli-reference.md` - command reference and exit codes.
 - `docs/compatibility.md` - versioning and contract-change policy.
 - `docs/charts-v2.md` - governed advanced chart coverage and v2 behavior.
+- `docs/tabbed-reports-v3.md` - native panels, navigation, runtime themes,
+  static output, compatibility, and hidden-data guidance.
 - `docs/components.md` - component catalog and presentation style reference.
 - `SECURITY.md` - private vulnerability reporting and release verification.
 - `docs/security-model.md` - trust boundaries and unsafe-content rules.
@@ -395,7 +414,8 @@ Build/runtime architecture:
 - `docs/release.md` - release process and cargo-dist publishing flow.
 - `skills/agent-ui-render/references/ui-input.md` - compact payload contract.
 - `skills/agent-ui-render/references/dataset.md` - dataset tuple rules.
-- `schemas/v1/*.schema.json` and `schemas/config.schema.json` - JSON Schema
+- `schemas/v1/*.schema.json`, `schemas/v2/*.schema.json`,
+  `schemas/v3/*.schema.json`, and `schemas/config.schema.json` - JSON Schema
   mirrors for integration checks.
 
 [claude-html]: https://claude.com/blog/using-claude-code-the-unreasonable-effectiveness-of-html
@@ -407,3 +427,4 @@ Build/runtime architecture:
 [shot-light]: docs/assets/screenshots/markdown-brief-report-light.png
 [shot-clean]: docs/assets/screenshots/markdown-brief-executive-clean.png
 [shot-dark]: docs/assets/screenshots/markdown-brief-technical-dark.png
+[shot-v3]: docs/assets/screenshots/v3-tabbed-fleet-light.png

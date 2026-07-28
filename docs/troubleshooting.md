@@ -79,6 +79,26 @@ Actions:
 - Use numeric-compatible measure columns for charts: `n`, `cur`, or `pct`.
 - Fall back to `r` records view plus an alert when chart intent is uncertain.
 
+### Invalid v3 panels, fragments, or theme policy
+
+Symptoms:
+
+- `panels` is rejected, a panel ID is duplicated, or a view reports a
+  panel-specific path such as `$.panels[2][2].v[0]`.
+- A direct `#panel=<id>` link falls back to the first panel.
+- Runtime `themeControl` is rejected when trusted config has `themeTokens`.
+
+Actions:
+
+- Use `version: 3`; versions 1 and 2 intentionally reject panel-only fields.
+- Keep 1–20 panel tuples `[id, label, content]` with unique restricted-ASCII IDs.
+- Put datasets only under top-level `d`; panels reference zero-based indexes.
+- Encode the fragment ID exactly as authored and keep URL sync enabled, or let a
+  Vue host own routing with `syncFragment=false`.
+- Choose either runtime theme control or fixed trusted theme tokens, not both.
+- Read `docs/tabbed-reports-v3.md` and print `schema print compact-v3` from the
+  installed CLI.
+
 ### Limit failures or output-size warnings
 
 Symptoms:
@@ -120,6 +140,8 @@ cargo build --workspace
 
 The static renderer is a no-JS fallback. It should preserve validated content and
 safe rendering, but it is not expected to match every client-side visual detail.
+For v3, rich HTML shows and prints only the active panel while static HTML
+intentionally expands every panel, methodology disclosure, and TOC.
 
 Actions:
 
@@ -172,6 +194,24 @@ git diff -- generated/ renderer-vue/src/
 ```
 
 Commit source and generated asset changes together.
+
+### Version 3 browser smoke fails
+
+Symptoms:
+
+- `scripts/interaction-smoke.sh` reports a fragment, keyboard, theme, axe,
+  overflow, switch-budget, CSP, network, or 100-switch cleanup failure.
+
+Actions:
+
+- Re-run only the v3 scenario with
+  `V3_INTERACTION_ONLY=1 ./scripts/interaction-smoke.sh`.
+- Do not raise the 8,000 ms startup, 1,000 ms legacy-switch, or 2,000 ms
+  advanced-switch hard gates to hide a regression.
+- Treat net `ResizeObserver`, global-listener, or Vega SVG growth as a lifecycle
+  defect; verify deactivation finalizes old views before adding exclusions.
+- Regenerate deterministic screenshots only after the browser gate is green:
+  `make v3-showcase-screenshots`.
 
 ### Clippy or rustfmt fails
 

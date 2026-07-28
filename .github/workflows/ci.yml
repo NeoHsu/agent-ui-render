@@ -70,6 +70,8 @@ jobs:
         run: cargo llvm-cov --workspace --all-targets --locked --summary-only --fail-under-lines 80 --fail-under-functions 80
       - name: Browser interaction smoke
         run: ./scripts/interaction-smoke.sh
+      - name: Verify committed v3 screenshots
+        run: ./scripts/capture-v3-showcase.sh --verify-only
       - name: Install actionlint
         run: go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
       - name: Validate GitHub workflows

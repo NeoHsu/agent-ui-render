@@ -34,6 +34,7 @@ first, then follow the linked task-specific file.
 +-------------------------------+--------------------------------------+
 | Validate or render payload    | usage, cli-reference, troubleshooting|
 | Author compact payload        | usage, ui-input reference, dataset   |
+| Author native panel report    | tabbed-reports-v3, ui-input-v3       |
 | Change CLI behavior           | development, cli-reference, CLI crate|
 | Change core runtime           | development, architecture, security  |
 | Change Vue renderer           | renderer-development, renderer-vue   |
@@ -45,7 +46,8 @@ first, then follow the linked task-specific file.
 ## Required boundaries
 
 - The model-authored public boundary is compact JSON: version 1 for semantic
-  reports and version 2 for explicit governed chart families.
+  reports, version 2 for explicit governed chart families, and version 3 only
+  for native multi-panel reports.
 - Agents must not smuggle HTML, CSS, JavaScript, Vue, React, SVG, event handlers,
   arbitrary component names, or arbitrary action names into payloads.
 - Rust validation, normalization, chart planning, and trusted Vega-Lite spec
@@ -53,7 +55,10 @@ first, then follow the linked task-specific file.
 - JSON Schemas mirror the Rust contract for integration checks.
 - Vue is a development-time renderer source, not a runtime dependency for users.
 - Runtime limits and theme tokens come from trusted host config, never from the
-  untrusted payload.
+  untrusted payload. Version 3 `themeControl` chooses only governed theme names
+  and conflicts with non-empty host theme tokens.
+- Tabs are not access control; every inactive panel remains embedded in the
+  generated one-file report.
 
 ## Standard agent workflow
 

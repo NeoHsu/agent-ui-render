@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev generate performance-check dist-smoke-check typecheck msrv lint test coverage audit docs-check examples-check workflow-check check verify-release visual-smoke showcase-screenshots interaction-smoke clean
+.PHONY: help setup dev generate performance-check dist-smoke-check screenshot-check typecheck msrv lint test coverage audit docs-check examples-check workflow-check check verify-release visual-smoke showcase-screenshots v3-showcase-screenshots interaction-smoke clean
 
 help: ## Show available project commands.
 	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z0-9_-]+:.*##/ {printf "%-16s %s\n", $$1, $$2}' Makefile
@@ -57,7 +57,10 @@ examples-check: ## Validate markdown payload examples in docs/ and skills/ again
 workflow-check: ## Validate GitHub workflow syntax and immutable Action pins.
 	./scripts/check-workflows.sh
 
-check: generate performance-check dist-smoke-check audit lint msrv test coverage docs-check examples-check workflow-check verify-release interaction-smoke ## Run the full local release-quality check suite.
+screenshot-check: ## Verify committed v3 PNG completeness and dimensions.
+	./scripts/capture-v3-showcase.sh --verify-only
+
+check: generate performance-check dist-smoke-check screenshot-check audit lint msrv test coverage docs-check examples-check workflow-check verify-release interaction-smoke ## Run the full local release-quality check suite.
 
 verify-release: generate ## Run release binary smoke verification.
 	./scripts/verify-release.sh
@@ -65,10 +68,14 @@ verify-release: generate ## Run release binary smoke verification.
 visual-smoke: generate ## Build visual smoke HTML artifacts under target/visual-smoke/.
 	./scripts/visual-smoke.sh
 
-showcase-screenshots: ## Regenerate all README theme showcase screenshots.
+showcase-screenshots: ## Regenerate all README showcase screenshots.
 	./scripts/capture-theme-showcase.sh
+	./scripts/capture-v3-showcase.sh
 
-interaction-smoke: ## Exercise rich chart interactions in headless Chrome.
+v3-showcase-screenshots: ## Regenerate synthetic v3 light, dark, and mobile screenshots.
+	./scripts/capture-v3-showcase.sh
+
+interaction-smoke: ## Exercise v2 charts and v3 report interactions in headless Chrome.
 	./scripts/interaction-smoke.sh
 
 clean: ## Remove Rust and visual smoke build artifacts.

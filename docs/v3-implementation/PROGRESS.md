@@ -23,11 +23,39 @@ paid benchmark prompts to this file.
 | `TASK-01` | Completed | `11272ae86e07b706aa7f65723a6be3d620116a9d` | None |
 | `TASK-02` | Completed | `4d72d61c9b61c4c1676a74cc6cb4d22a36e8e06b` | None |
 | `TASK-03` | Completed | `21cdbcdac9386cca52fd5f45dfe41a3e3f213cfd` | None |
-| `TASK-04` | In progress; commit pending | Pending | None |
-| `TASK-05` | Blocked | Pending | `TASK-04` commit |
+| `TASK-04` | Completed | `b5d3a93514de8ffd6ab70afc06bcc2f14fff8586` | None |
+| `TASK-05` | Completed locally; commit pending | Pending | None |
 
 The orchestrator replaces `Pending` with exact commit hashes between tasks. An
 implementation agent must stop rather than infer a missing hash.
+
+### `TASK-05` completion evidence
+
+- Frozen clean install: `bun install --frozen-lockfile` succeeded with Bun
+  1.3.14.
+- Full local gate: `make check` passed without changing coverage, lint,
+  security, accessibility, CSP, or performance thresholds.
+- Browser gate: existing v2 startup 1,194/8,000 ms; v3 startup 324/8,000 ms,
+  legacy panel switch 38/1,000 ms, and advanced switch 32/2,000 ms.
+- Version 3 browser assertions cover 11 labels/headings, direct fragments,
+  replacement history, tabs, mobile selection, methodology focus, runtime and
+  system themes, Vega recoloring, light/dark/mobile axe, no network, CSP,
+  390x844 overflow, and 100-switch resource cleanup.
+- Bundles: full 891,445/1,000,000 raw and 308,134/350,000 gzip bytes; lite
+  110,902/125,000 raw and 40,342/45,000 gzip bytes.
+- Screenshots: light 1600x1800
+  `350bf813034b39567802c8fdc9afd4a25a974f92f08855b60c84a20c7e4d19b2`;
+  dark 1600x1800
+  `fa655b6ed507ac9746fe681a4ca6c634b7953aeec4f4dd9708ede97c05092942`;
+  mobile 390x844
+  `7066eae8a34ba70b153fa35fe19bad93ad690c6e317a94c9805b70588ffab29a`.
+- `dist plan --tag v0.6.0` passed and planned 15 cargo-dist artifacts across
+  five platform archives plus installers, source, and checksums. It did not
+  build, upload, publish, or tag.
+- Local package metadata and lockfile report `agent-ui-render 0.6.0` and
+  `agent-ui-render-core 0.6.0`.
+- Repository skill mechanical audit passed; v3 details remain on demand in
+  `references/ui-input-v3.md`.
 
 ### `TASK-03` component notes
 

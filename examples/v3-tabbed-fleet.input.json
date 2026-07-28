@@ -1,0 +1,224 @@
+{
+  "version": 3,
+  "t": "Synthetic Agent Fleet Review",
+  "s": "Invented aggregate telemetry demonstrates governed multi-panel reporting without representing any real organization, person, or system.",
+  "themeControl": {
+    "light": "executive-clean",
+    "dark": "technical-dark",
+    "default": "system"
+  },
+  "density": "compact",
+  "emphasis": "strong",
+  "d": [
+    [
+      "synthetic_fleet",
+      [
+        ["period", "d"],
+        ["segment", "s"],
+        ["active_agents", "n", "agents", "Active Agents"],
+        ["baseline_agents", "n", "agents", "Baseline Agents"],
+        ["quality_rate", "pct"],
+        ["latency_ms", "n", "ms", "Latency"],
+        ["throughput", "n", "tasks/day", "Throughput"],
+        ["error_events", "n", "events", "Error Events"],
+        ["capacity", "n", "agents", "Capacity"],
+        ["cohort", "s"],
+        ["window_start", "d"],
+        ["window_end", "d"],
+        ["workstream", "s"]
+      ],
+      [
+        ["2026-01-01", "Segment Alpha", 62, 50, 0.91, 228, 820, 18, 100, "Cohort One", "2026-01-01", "2026-01-09", "Synthetic Intake"],
+        ["2026-02-01", "Segment Beta", 68, 52, 0.92, 216, 875, 16, 100, "Cohort Two", "2026-01-10", "2026-01-18", "Synthetic Review"],
+        ["2026-03-01", "Segment Gamma", 71, 55, 0.93, 204, 930, 15, 105, "Cohort Three", "2026-01-19", "2026-01-28", "Synthetic Validation"],
+        ["2026-04-01", "Segment Alpha", 76, 58, 0.94, 198, 990, 13, 110, "Cohort One", "2026-01-29", "2026-02-08", "Synthetic Routing"],
+        ["2026-05-01", "Segment Beta", 81, 60, 0.945, 187, 1040, 12, 115, "Cohort Two", "2026-02-09", "2026-02-18", "Synthetic Analysis"],
+        ["2026-06-01", "Segment Gamma", 86, 63, 0.951, 179, 1110, 11, 120, "Cohort Three", "2026-02-19", "2026-03-01", "Synthetic Synthesis"],
+        ["2026-07-01", "Segment Alpha", 90, 66, 0.956, 172, 1180, 10, 125, "Cohort One", "2026-03-02", "2026-03-12", "Synthetic Audit"],
+        ["2026-08-01", "Segment Beta", 94, 69, 0.96, 166, 1240, 9, 130, "Cohort Two", "2026-03-13", "2026-03-23", "Synthetic Triage"],
+        ["2026-09-01", "Segment Gamma", 98, 72, 0.963, 159, 1305, 9, 135, "Cohort Three", "2026-03-24", "2026-04-03", "Synthetic Assurance"],
+        ["2026-10-01", "Segment Alpha", 103, 74, 0.966, 154, 1370, 8, 140, "Cohort One", "2026-04-04", "2026-04-14", "Synthetic Delivery"],
+        ["2026-11-01", "Segment Beta", 107, 77, 0.969, 149, 1435, 7, 145, "Cohort Two", "2026-04-15", "2026-04-25", "Synthetic Observation"],
+        ["2026-12-01", "Segment Gamma", 112, 80, 0.972, 143, 1510, 6, 150, "Cohort Three", "2026-04-26", "2026-05-06", "Synthetic Retrospective"]
+      ]
+    ]
+  ],
+  "a": [
+    [
+      "w",
+      "Synthetic privacy notice",
+      "All labels, values, cohorts, segments, dates, and workstreams in this showcase are invented aggregates and do not describe real people or systems."
+    ]
+  ],
+  "m": [
+    ["Active agents", 112, "n", "agents", [0.4, "pct"]],
+    ["Quality rate", 0.972, "pct", null, [0.012, "pct"]],
+    ["Median latency", 143, "n", "ms", -16],
+    ["Daily throughput", 1510, "n", "tasks/day", [0.157, "pct"]]
+  ],
+  "i": [
+    "Synthetic active-agent totals rise while invented latency and error-event counts decline.",
+    "The fixture is intentionally broad enough to exercise legacy views, advanced charts, tables, tabs, methodology, and themes."
+  ],
+  "md": [
+    [
+      "Showcase scope",
+      "## Synthetic evidence only\n\nThis report is a governed renderer fixture. Values are invented and must not be used for operational or personnel decisions."
+    ]
+  ],
+  "panels": [
+    [
+      "executive",
+      "Executive",
+      {
+        "t": "Executive overview",
+        "s": "High-level synthetic capacity, composition, and records.",
+        "info": "Metrics use the final invented period; charts reuse the single shared synthetic dataset. See [fixture methodology](#panel-methodology).",
+        "m": [["Available capacity", 38, "n", "agents"]],
+        "v": [
+          ["t", 0, 0, [2, 3], {"t": "Active versus baseline", "info": "Monthly values are invented aggregates.", "span": "half"}],
+          ["p", 0, 1, [2], {"t": "Synthetic segment composition", "info": "Composition sums invented active-agent rows by segment.", "span": "half"}],
+          ["r", 0, [0, 1, 2, 4], {"t": "Executive records", "span": "full"}]
+        ]
+      }
+    ],
+    [
+      "adoption",
+      "Adoption",
+      {
+        "t": "Synthetic adoption",
+        "s": "Invented active and baseline agent trajectories.",
+        "info": "The trend is deterministic fixture data, not a forecast.",
+        "v": [
+          ["ln", 0, 0, [2, 3], {"t": "Adoption trend", "pt": true, "sel": "hover", "info": "Lines compare two invented measures.", "span": "full"}],
+          ["bar", 0, 1, [2, 3], {"t": "Adoption by segment", "or": "h", "info": "Bars aggregate invented rows by segment.", "span": "half"}]
+        ]
+      }
+    ],
+    [
+      "quality",
+      "Quality",
+      {
+        "t": "Synthetic quality",
+        "s": "Invented quality rates and their distribution.",
+        "info": "Quality values are bounded synthetic ratios.",
+        "v": [
+          ["t", 0, 0, [4], {"t": "Quality trend", "info": "The ratio is synthetic.", "span": "full"}],
+          ["hist", 0, 4, {"bn": 8, "t": "Quality distribution", "info": "Bins contain invented ratios.", "span": "half"}],
+          ["r", 0, [0, 1, 4], {"t": "Quality records", "span": "full"}]
+        ]
+      }
+    ],
+    [
+      "latency",
+      "Latency",
+      {
+        "t": "Synthetic latency",
+        "s": "Invented latency trend and segment distribution.",
+        "info": "Latency values are deterministic integers measured in synthetic milliseconds.",
+        "v": [
+          ["ln", 0, 0, [5], {"t": "Latency trend", "pt": true, "sel": "zoom", "zero": false, "info": "Lower values are intentionally shown over time.", "span": "full"}],
+          ["box", 0, 1, 5, {"t": "Latency by segment", "zero": false, "info": "Boxes summarize invented values by synthetic segment.", "span": "half"}]
+        ]
+      }
+    ],
+    [
+      "throughput",
+      "Throughput",
+      {
+        "t": "Synthetic throughput",
+        "s": "Invented volume progression and capacity relationship.",
+        "info": "No production workload is represented.",
+        "v": [
+          ["ar", 0, 0, [6], {"t": "Throughput area", "info": "Area follows invented daily totals.", "span": "full"}],
+          ["sc", 0, 2, 6, 1, 8, {"t": "Throughput relationship", "sel": "brush", "info": "Point size uses invented capacity.", "span": "half"}]
+        ]
+      }
+    ],
+    [
+      "reliability",
+      "Reliability",
+      {
+        "t": "Synthetic reliability",
+        "s": "Invented error-event trend and contribution changes.",
+        "info": "Error counts are fixture-only aggregate integers.",
+        "v": [
+          ["t", 0, 0, [7], {"t": "Error event trend", "info": "Counts decline in the invented series.", "span": "full"}],
+          ["water", 0, 0, 7, {"t": "Error event changes", "info": "Waterfall steps use invented monthly counts.", "span": "half"}],
+          ["r", 0, [0, 1, 7], {"t": "Reliability records", "span": "full"}]
+        ]
+      }
+    ],
+    [
+      "capacity",
+      "Capacity",
+      {
+        "t": "Synthetic capacity",
+        "s": "Invented actual, target, and reference ranges.",
+        "info": "Capacity is deliberately above active-agent totals in every row.",
+        "v": [
+          ["bullet", 0, 1, 2, 8, [3], {"t": "Capacity bullet", "info": "Actual, target, and range columns are invented.", "span": "full"}]
+        ]
+      }
+    ],
+    [
+      "segments",
+      "Segments",
+      {
+        "t": "Synthetic segments",
+        "s": "Invented segment and cohort intersections.",
+        "info": "Segment and cohort names are placeholders.",
+        "v": [
+          ["heat", 0, 1, 9, 2, {"t": "Segment cohort heatmap", "info": "Cell values sum invented active-agent counts.", "span": "full"}],
+          ["r", 0, [0, 1, 9, 2], {"t": "Segment records", "span": "full"}]
+        ]
+      }
+    ],
+    [
+      "cohorts",
+      "Cohorts",
+      {
+        "t": "Synthetic cohorts",
+        "s": "Invented quality density by placeholder cohort.",
+        "info": "Cohort labels have no relationship to real groups.",
+        "v": [
+          ["den", 0, 4, 9, {"t": "Cohort quality density", "sel": "legend", "info": "Density uses invented quality ratios.", "span": "full"}]
+        ]
+      }
+    ],
+    [
+      "operations",
+      "Operations",
+      {
+        "t": "Synthetic operations",
+        "s": "Invented workstream windows and tabular evidence.",
+        "info": "Workstream labels and windows are deterministic fixture values.",
+        "v": [
+          ["gantt", 0, 12, 10, 11, 1, {"t": "Synthetic workstream windows", "info": "Dates are invented and do not represent a schedule.", "span": "full"}],
+          ["r", 0, [12, 10, 11, 1], {"t": "Operations records", "span": "full"}]
+        ]
+      }
+    ],
+    [
+      "methodology",
+      "Methodology",
+      {
+        "t": "Methodology and limitations",
+        "s": "How to interpret this synthetic showcase.",
+        "info": "All calculations operate on the twelve invented rows embedded in this fixture.",
+        "md": [
+          [
+            "Interpretation",
+            "## Governed fixture\n\n- No external requests are required.\n- Hidden panels remain embedded in the single HTML file.\n- Tabs organize content; they are not access control."
+          ]
+        ],
+        "i": ["Use this fixture only to verify renderer behavior."],
+        "as": ["Every value and label is synthetic.", "No inference about a real person or organization is valid."]
+      }
+    ]
+  ],
+  "as": [
+    "Synthetic totals are internally consistent only for renderer testing.",
+    "No external data source is contacted or implied."
+  ]
+}

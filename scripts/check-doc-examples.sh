@@ -10,13 +10,9 @@ cd "$(git rev-parse --show-toplevel)"
 
 BIN=${AGENT_UI_RENDER_BIN:-}
 if [[ -z "$BIN" ]]; then
-  if command -v agent-ui-render >/dev/null 2>&1; then
-    BIN=agent-ui-render
-  elif [[ -x target/release/agent-ui-render ]]; then
-    BIN=target/release/agent-ui-render
-  else
-    BIN="cargo run --quiet -p agent-ui-render --"
-  fi
+  # Repository documentation must be checked against this checkout, not a
+  # potentially older globally installed release.
+  BIN="cargo run --quiet -p agent-ui-render --"
 fi
 
 FILES=(README.md docs/*.md skills/agent-ui-render/SKILL.md

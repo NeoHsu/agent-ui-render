@@ -110,6 +110,8 @@ jobs:
         run: ./scripts/verify-release.sh
       - name: Browser interaction smoke
         run: ./scripts/interaction-smoke.sh
+      - name: Verify committed v3 screenshots
+        run: ./scripts/capture-v3-showcase.sh --verify-only
       - name: Install dist
         run: cargo install cargo-dist --version 0.31.0 --locked
       - name: Cache dist

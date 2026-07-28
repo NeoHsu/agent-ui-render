@@ -158,6 +158,36 @@ grep -q 'data-theme="report-light"' "$TMPDIR/v3.static.html"
 grep -q 'External Vega resource blocked' "$TMPDIR/v3-full.html"
 grep -q "'unsafe-eval'" "$TMPDIR/v3-full.html"
 
+V3_SHOWCASE="examples/v3-tabbed-fleet.input.json"
+"$BIN" --warnings-as-errors validate "$V3_SHOWCASE"
+"$BIN" normalize "$V3_SHOWCASE" "$TMPDIR/v3-showcase.normalized.json"
+"$BIN" plan "$V3_SHOWCASE" "$TMPDIR/v3-showcase.spec.json"
+"$BIN" render html "$V3_SHOWCASE" "$TMPDIR/v3-showcase.html"
+"$BIN" render static-html "$V3_SHOWCASE" "$TMPDIR/v3-showcase.static.html"
+python3 - "$TMPDIR/v3-showcase.normalized.json" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+report = json.loads(Path(sys.argv[1]).read_text())
+panels = report.get("panels", [])
+views = [view for panel in panels for view in panel.get("views", [])]
+assert report.get("version") == 3
+assert len(panels) == 11
+assert len(report.get("metrics", [])) == 4
+assert len([view for view in views if view.get("intent") == "precise_records"]) == 5
+assert len([view for view in views if view.get("intent") != "precise_records"]) == 16
+PY
+grep -q 'External Vega resource blocked' "$TMPDIR/v3-showcase.html"
+grep -q "'unsafe-eval'" "$TMPDIR/v3-showcase.html"
+grep -q 'class="card report-toc"' "$TMPDIR/v3-showcase.static.html"
+for panel_id in executive adoption quality latency throughput reliability capacity segments cohorts operations methodology; do
+	grep -q "id=\"panel-$panel_id-heading\"" "$TMPDIR/v3-showcase.static.html"
+done
+test "$(grep -c '<footer class="footer">' "$TMPDIR/v3-showcase.static.html")" -eq 1
+test "$(grep -c '<details class="methodology-content" open>' "$TMPDIR/v3-showcase.static.html")" -ge 11
+assert_not_contains '<script' "$TMPDIR/v3-showcase.static.html"
+
 VUE_TSC="$ROOT/renderer-vue/node_modules/.bin/vue-tsc"
 if [[ ! -x "$VUE_TSC" ]]; then
 	echo "missing frozen Vue toolchain; run bun install --frozen-lockfile in renderer-vue" >&2

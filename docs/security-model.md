@@ -43,8 +43,9 @@ UNTRUSTED INPUT                                TRUSTED RUNTIME
 
 ## What is allowed
 
-Payloads may contain structured data, primitive table cells, metrics, alerts, and
-safe markdown text. Markdown is parsed as a small allowlist subset:
+Payloads may contain structured data, primitive table cells, metrics, alerts,
+governed v3 panel tuples and view layout metadata, and safe markdown text.
+Markdown is parsed as a small allowlist subset:
 
 - headings `#` through `###`
 - paragraphs, blockquotes, unordered and ordered lists
@@ -73,9 +74,14 @@ safe markdown text. Markdown is parsed as a small allowlist subset:
 
 Raw HTML, Vue, React, SVG, CSS, event handlers, component/action injection,
 raw Vega-Lite JSON, external chart URLs, images, isotypes, geoshapes, maps, and
-`javascript:` URLs are not part of the contract. Version 2 chart specs are
-created only by the trusted Rust planner, and the browser Vega runtime uses a
-loader that rejects all external resources.
+`javascript:` URLs are not part of the contract. Version 2 and version 3 chart
+specs are created only by the trusted Rust planner, and the browser Vega runtime
+uses a loader that rejects all external resources.
+
+Version 3 tabs are not an authorization mechanism. Every panel, including
+inactive panel data and methodology, remains embedded in the same HTML artifact.
+Authorization, redaction, and audience-specific report splitting must happen
+before validation and rendering.
 
 ## Runtime guardrails
 
@@ -91,6 +97,7 @@ config:
 - `maxCellsPerDataset`
 - `maxTotalRows`
 - `maxTotalCells`
+- `maxPanels`
 - `maxMetrics`
 - `maxViews`
 - `maxAlerts`
@@ -114,13 +121,18 @@ Trusted config may also set `themeTokens` for renderer colors and
 `documentLanguage` for the generated HTML `lang` attribute. Theme token values
 are validated as safe CSS color literals, and document language is constrained
 to a safe BCP-47 shape before render output is written; raw CSS and HTML
-attributes remain outside the payload contract.
+attributes remain outside the payload contract. Non-empty trusted theme tokens
+are rejected when a v3 payload requests runtime `themeControl`, avoiding an
+ambiguous mutable palette.
 
 Rich and static HTML include a hash-based CSP meta policy. Inline scripts and
 styles must match generated SHA-256 hashes, external connections are blocked,
-and object, base, form, and worker sources are disabled. The full v2 renderer
-keeps `'unsafe-eval'` only because Vega compiles trusted Rust-generated
-expressions; the v1 lite renderer omits it. Raw Vega expressions remain outside
+and object, base, form, and worker sources are disabled. The full advanced-chart
+renderer keeps `'unsafe-eval'` only because Vega compiles trusted Rust-generated
+expressions; any report without advanced charts, including v1 and legacy-only
+v3 reports, uses the lite renderer and omits it. Bundle selection inspects global
+and nested panel views recursively. Raw Vega
+expressions remain outside
 the payload contract.
 
 ## Release gates
@@ -159,6 +171,12 @@ the payload contract.
               v
 +-----------------------------+
 | scripts/verify-release.sh   |
++-------------+---------------+
+              |
+              v
++-----------------------------+
+| browser tabs/theme/axe/CSP  |
+| + 100-switch cleanup gate   |
 +-------------+---------------+
               |
               v

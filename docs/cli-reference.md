@@ -77,7 +77,8 @@ agent-ui-render plan input.json spec.json
 
 Outputs a canonical UI spec with `schema: "ui.spec"` and the same version as
 the compact input. Its `blocks` array follows the renderer order: alerts,
-metrics, insights, markdown, views, then assumptions.
+metrics, insights, markdown, views, then assumptions. Version 3 plans global
+blocks plus ordered panel plans with globally deterministic block IDs.
 
 ## `render html`
 
@@ -86,7 +87,8 @@ agent-ui-render render html input.json report.html
 ```
 
 Writes a self-contained HTML file with embedded CSS, normalized payload, and the
-Vue client renderer.
+Vue client renderer. Version 3 uses accessible tabs/mobile selection and mounts
+only active panel content; every panel's data still remains embedded.
 
 ## `render static-html`
 
@@ -94,7 +96,8 @@ Vue client renderer.
 agent-ui-render render static-html input.json report.static.html
 ```
 
-Writes a no-JS static HTML fallback.
+Writes a no-JS static HTML fallback. Version 3 expands every panel with a table
+of contents, open methodology, and exactly one report footer.
 
 ## `render vue`
 
@@ -127,10 +130,13 @@ An unmanaged `agent-ui-renderer` path is preserved unless `--force` is explicit.
 ```bash
 agent-ui-render schema print compact
 agent-ui-render schema print compact-v2
+agent-ui-render schema print compact-v3
 agent-ui-render schema print normalized
 agent-ui-render schema print normalized-v2
+agent-ui-render schema print normalized-v3
 agent-ui-render schema print spec
 agent-ui-render schema print spec-v2
+agent-ui-render schema print spec-v3
 agent-ui-render schema print config
 ```
 
@@ -150,9 +156,11 @@ agent-ui-render completion elvish
 agent-ui-render --config agent-ui-render.config.json validate input.json
 ```
 
-Config files override built-in runtime limits and may provide trusted host theme
-color tokens. Limits and theme tokens are host/runtime policy and are never read
-from the untrusted input payload.
+Config files override built-in runtime limits, including `maxPanels`, and may
+provide trusted host theme color tokens. Limits and theme tokens are host/runtime
+policy and are never read from the untrusted input payload. Non-empty
+`themeTokens` conflict with v3 runtime `themeControl`; validation rejects the
+combination instead of selecting an ambiguous palette.
 
 ```json
 {

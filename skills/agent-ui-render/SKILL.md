@@ -8,8 +8,9 @@ description: >-
   Chinese 「儀表板」「圖表」「表格」「報表」「指標卡」「資料視覺化」「渲染成 UI」
   「視覺化報告」. When the `agent-ui-render` CLI or this repository is available,
   supersede hand-authored chart/dashboard UI: author compact JSON (`version: 1`
-  semantic views; `version: 2` explicit governed charts), validate it, and render
-  with the zero-install CLI. Never hand-write the UI. Do not use for arbitrary
+  semantic views; `version: 2` explicit governed charts; `version: 3` native
+  multi-panel reports), validate it, and render with the zero-install CLI. Never
+  hand-write the UI. Do not use for arbitrary
   frontend implementation, CSS/layout work, or renderer code.
 compatibility: Requires the `agent-ui-render` binary (on PATH, or built at `target/release/` in this repo). CLI HTML/static rendering needs no Node/Bun/npm; consuming a Vue handoff requires normal Vue build tooling.
 ---
@@ -18,9 +19,9 @@ compatibility: Requires the `agent-ui-render` binary (on PATH, or built at `targ
 
 Generate browser-openable Agent UI HTML from data or analysis without asking the
 model to hand-write UI. The model-authored boundary is compact JSON: use
-`version: 1` for semantic report views and `version: 2` only for explicit
-advanced chart families. The CLI validates, normalizes, optionally plans, then
-renders HTML.
+`version: 1` for semantic report views, `version: 2` for explicit advanced chart
+families, and `version: 3` only when one artifact needs native report panels.
+The CLI validates, normalizes, optionally plans, then renders HTML.
 
 ```text
 LLM compact input -> agent-ui-render validate -> normalize -> render HTML
@@ -57,6 +58,8 @@ The tables in this file are a quick reference only. Full semantics live in:
   any dataset.
 - `references/ui-input-v2.md` and `references/charts-v2.md` — explicit advanced
   chart tuples and layouts. Read both before authoring any `version: 2` payload.
+- `references/ui-input-v3.md` — native panels, methodology metadata, runtime
+  themes, and hidden-data caveats. Read it only when authoring `version: 3`.
 - When unsure of the exact compact shape, run
   `agent-ui-render schema print compact` — its output always matches the
   installed binary and overrides any doc drift.
@@ -109,7 +112,7 @@ The tables in this file are a quick reference only. Full semantics live in:
 ## Compact contract summary
 
 Default payload shape remains version 1; use version 2 only when an explicit
-advanced chart is required:
+advanced chart is required, and version 3 only for a native multi-panel report:
 
 ```ts
 type CompactReport = {
@@ -154,6 +157,11 @@ Version 2 keeps the same top-level data contract and adds chart codes such as
 `hist`, `ar`, `heat`, `box`, `sc`, `gantt`, and controlled `layer`/`facet`
 layouts. It never accepts raw Vega-Lite JSON. Image, isotype, geoshape, and map
 charts are unsupported. See `references/charts-v2.md` for exact tuples.
+
+Version 3 adds `panels` as `[id, label, content]` tuples and optional runtime
+`themeControl`. Datasets remain global; panels may reuse v1 and v2 view tuples.
+Tabs are not access control: every inactive panel remains embedded in the same
+HTML. Read `references/ui-input-v3.md` before using v3.
 
 Complete minimal payload — a dataset `[id, columns, rows]`, a trend view over
 column 1 by column 0, and a records table:
@@ -204,11 +212,12 @@ c critical
 1. Extract facts and intent. Do not invent rows, metrics, units, or business
    meaning.
 2. Put reusable tabular data under `d` with `[id, columns, rows]` by default.
-3. Stay on version 1 for semantic `t`/`b`/`d`/`p`/`s`/`r` views. This keeps
-   semantic-only HTML on the smaller lite renderer. Switch to version 2 only
-   when the requested chart needs an explicit opcode from
-   `references/charts-v2.md`; advanced v2 chart tuples opt into the full bundled
-   Vega runtime.
+3. Stay on version 1 for a single report with semantic
+   `t`/`b`/`d`/`p`/`s`/`r` views. Switch to version 2 only when a single report
+   needs an explicit opcode from `references/charts-v2.md`. Switch to version 3
+   only when one artifact needs distinct panels; read `references/ui-input-v3.md`
+   and keep every dataset global. Advanced chart tuples opt into the full Vega
+   runtime in either v2 or v3; legacy-only reports keep the lite bundle.
 4. Add metrics in `m` (an optional fifth tuple entry carries a
    period-over-period delta), key takeaways in `i`, assumptions in `as`,
    concise summary in `s`, and caveats in `a`.
@@ -251,3 +260,5 @@ names, or `javascript:` URLs into payloads. Treat all strings as untrusted text.
 - Payload mode returns parseable JSON only, with validation evidence quoted.
 - Data is shared through `d`; records are not duplicated across blocks.
 - Markdown narrative uses `md`; no raw HTML or UI code appears in payload.
+- For v3, every panel is safe for every recipient; inactive tabs do not hide
+  embedded data, and `references/ui-input-v3.md` was read before authoring.

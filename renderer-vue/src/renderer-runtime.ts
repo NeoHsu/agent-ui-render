@@ -1,6 +1,6 @@
 import { type Component, createApp } from "vue";
 import AgentUiRenderer from "./AgentUiRenderer.vue";
-import type { Report } from "./types.js";
+import type { Report, UITheme } from "./types.js";
 
 export type AgentUiRuntime = {
 	mount: (root: Element, input: Report) => void;
@@ -11,8 +11,20 @@ export type AgentUiRuntime = {
 export function createAgentUiRuntime(
 	advancedChartComponent?: Component,
 ): AgentUiRuntime {
+	function mountRenderer(
+		root: Element,
+		input: Report,
+		onThemeChange?: (theme: UITheme) => void,
+	): void {
+		createApp(AgentUiRenderer, {
+			input,
+			advancedChartComponent,
+			onThemeChange,
+		}).mount(root);
+	}
+
 	function mount(root: Element, input: Report): void {
-		createApp(AgentUiRenderer, { input, advancedChartComponent }).mount(root);
+		mountRenderer(root, input);
 	}
 
 	function readEmbeddedPayload(id = "agent-ui-payload"): Report {
@@ -30,7 +42,11 @@ export function createAgentUiRuntime(
 	function autoMount(): void {
 		const root = document.getElementById("agent-ui-root");
 		if (!root) return;
-		mount(root, readEmbeddedPayload());
+		mountRenderer(root, readEmbeddedPayload(), (theme) => {
+			if (document.body.classList.contains("agent-ui-standalone")) {
+				document.body.dataset.theme = theme;
+			}
+		});
 	}
 
 	return { mount, readEmbeddedPayload, autoMount };

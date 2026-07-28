@@ -37,4 +37,15 @@ if grep -Eq 'gh release create .* artifacts/\*' "$RELEASE_WORKFLOW"; then
 	exit 1
 fi
 
-echo "OK: workflow syntax, Action pins, and release asset enumeration are valid."
+for workflow in .github/workflows/ci.yml "$RELEASE_WORKFLOW"; do
+	if ! grep -Fq './scripts/interaction-smoke.sh' "$workflow"; then
+		echo "$workflow must run the v2/v3 browser interaction smoke" >&2
+		exit 1
+	fi
+	if ! grep -Fq './scripts/capture-v3-showcase.sh --verify-only' "$workflow"; then
+		echo "$workflow must verify committed v3 screenshot markers and dimensions" >&2
+		exit 1
+	fi
+done
+
+echo "OK: workflow syntax, Action pins, release assets, and v3 delivery gates are valid."

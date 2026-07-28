@@ -83,8 +83,13 @@ cargo llvm-cov \
   --summary-only \
   --fail-under-lines 80 \
   --fail-under-functions 80
+bun scripts/check-performance-budgets.ts
 ./scripts/check-workflows.sh
+./scripts/check-cli-docs.sh
+./scripts/check-doc-examples.sh
+./scripts/capture-v3-showcase.sh --verify-only
 ./scripts/verify-release.sh
+./scripts/interaction-smoke.sh
 ```
 
 <!-- markdownlint-enable MD013 -->
@@ -96,8 +101,25 @@ binary, verifies manifest/binary/tag version agreement, validates bundled
 schemas as JSON and all examples, then normalizes/plans an example and renders
 HTML/static HTML smoke artifacts. `make check` also enforces raw/gzip renderer
 budgets, Rust and Vue coverage thresholds, a measured browser chart-readiness
-threshold, v1 lite-bundle mounting, and a self-test of the distribution artifact
-verifier.
+threshold, v1 lite-bundle mounting, deterministic v3 screenshot markers and
+dimensions, v3 tabs/hash/mobile/theme/methodology/axe/CSP/no-network checks, a
+100-switch resource cleanup assertion, and a self-test of the distribution
+artifact verifier.
+
+For the v0.6 contract boundary, also verify the fully synthetic
+`examples/v3-tabbed-fleet.input.json` through rich, static, and Vue handoff
+outputs. Static output must include all 11 panel headings, open methodology, a
+TOC, and one footer; the rich browser gate must remain within the fixed bundle
+and interaction budgets.
+
+Plan cargo-dist locally without publishing or creating a tag:
+
+```bash
+dist plan --tag v0.6.0
+```
+
+Review the planned artifact matrix. Do not pass publish/upload flags in this
+readiness step.
 
 ## Tag release
 
@@ -113,7 +135,8 @@ git push origin "v$version"
 The privileged release workflow reruns Vue typechecks/tests/builds, generated
 asset drift checks, Rustfmt, Clippy, Rust 1.91 compatibility, all Rust tests,
 dependency audits, documentation/example checks, release smoke verification,
-and browser interaction smoke before installing `cargo-dist`. Pull requests to
+browser interaction smoke, and committed screenshot verification before
+installing `cargo-dist`. Pull requests to
 the release workflow build and upload every configured platform artifact without
 publishing it. Tag builds publish only after all platform builds succeed.
 
