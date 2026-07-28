@@ -46,6 +46,10 @@ const VUE_HANDOFF_FILES: &[(&str, &str)] = &[
         include_str!("../../../../renderer-vue/src/types.ts"),
     ),
     (
+        "view-layout.ts",
+        include_str!("../../../../renderer-vue/src/view-layout.ts"),
+    ),
+    (
         "vega-theme.ts",
         include_str!("../../../../renderer-vue/src/vega-theme.ts"),
     ),
@@ -78,8 +82,16 @@ const VUE_HANDOFF_FILES: &[(&str, &str)] = &[
         include_str!("../../../../renderer-vue/src/components/MarkdownBlock.vue"),
     ),
     (
+        "components/MethodologyDisclosure.vue",
+        include_str!("../../../../renderer-vue/src/components/MethodologyDisclosure.vue"),
+    ),
+    (
         "components/MetricGrid.vue",
         include_str!("../../../../renderer-vue/src/components/MetricGrid.vue"),
+    ),
+    (
+        "components/ReportContent.vue",
+        include_str!("../../../../renderer-vue/src/components/ReportContent.vue"),
     ),
     (
         "components/ReportFooter.vue",
@@ -90,12 +102,44 @@ const VUE_HANDOFF_FILES: &[(&str, &str)] = &[
         include_str!("../../../../renderer-vue/src/components/ReportHeader.vue"),
     ),
     (
+        "components/ReportNavigation.vue",
+        include_str!("../../../../renderer-vue/src/components/ReportNavigation.vue"),
+    ),
+    (
+        "components/ReportPanel.vue",
+        include_str!("../../../../renderer-vue/src/components/ReportPanel.vue"),
+    ),
+    (
         "components/ReportViewBlock.vue",
         include_str!("../../../../renderer-vue/src/components/ReportViewBlock.vue"),
     ),
     (
+        "components/SafeMarkdownContent.vue",
+        include_str!("../../../../renderer-vue/src/components/SafeMarkdownContent.vue"),
+    ),
+    (
+        "components/ThemeToggle.vue",
+        include_str!("../../../../renderer-vue/src/components/ThemeToggle.vue"),
+    ),
+    (
+        "components/charts/ChartInteractionBar.vue",
+        include_str!("../../../../renderer-vue/src/components/charts/ChartInteractionBar.vue"),
+    ),
+    (
+        "components/charts/ChartTooltip.vue",
+        include_str!("../../../../renderer-vue/src/components/charts/ChartTooltip.vue"),
+    ),
+    (
         "components/charts/VegaLiteChart.vue",
         include_str!("../../../../renderer-vue/src/components/charts/VegaLiteChart.vue"),
+    ),
+    (
+        "composables/usePanelNavigation.ts",
+        include_str!("../../../../renderer-vue/src/composables/usePanelNavigation.ts"),
+    ),
+    (
+        "composables/useThemeControl.ts",
+        include_str!("../../../../renderer-vue/src/composables/useThemeControl.ts"),
     ),
     (
         "composables/useVegaLiteView.ts",

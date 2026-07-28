@@ -3,16 +3,18 @@ withDefaults(
   defineProps<{
     assumptions: string[];
     title?: string;
+    headingLevel?: 2 | 3;
   }>(),
   {
     title: "Assumptions and limitations",
+    headingLevel: 2,
   },
 );
 </script>
 
 <template>
   <section v-if="assumptions.length" class="card muted">
-    <h2>{{ title }}</h2>
+    <component :is="`h${headingLevel}`">{{ title }}</component>
     <ul>
       <li
         v-for="(assumption, index) in assumptions"

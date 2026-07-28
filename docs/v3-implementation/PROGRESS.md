@@ -21,13 +21,25 @@ paid benchmark prompts to this file.
 | --- | --- | --- | --- |
 | `TASK-00` | Completed | `df0d312c58b275fae614e3f6b64d74fe9a0cb01c` | None |
 | `TASK-01` | Completed | `11272ae86e07b706aa7f65723a6be3d620116a9d` | None |
-| `TASK-02` | In progress; commit pending | Pending | None |
-| `TASK-03` | Blocked | Pending | `TASK-02` commit |
+| `TASK-02` | Completed | `4d72d61c9b61c4c1676a74cc6cb4d22a36e8e06b` | None |
+| `TASK-03` | In progress; commit pending | Pending | None |
 | `TASK-04` | Blocked | Pending | `TASK-03` commit |
 | `TASK-05` | Blocked | Pending | `TASK-04` commit |
 
 The orchestrator replaces `Pending` with exact commit hashes between tasks. An
 implementation agent must stop rather than infer a missing hash.
+
+### `TASK-03` component notes
+
+- `AgentUiRenderer` composes global content, navigation, panels, and presentation
+  precedence.
+- `ReportContent` owns governed block order and heading context; `ReportPanel`
+  owns the active mount boundary while every tabpanel shell remains present.
+- `ReportNavigation`, `MethodologyDisclosure`, and `ThemeToggle` own accessible
+  presentation; `usePanelNavigation` and `useThemeControl` own state and
+  lifecycle actions.
+- `SafeMarkdownContent` is the single safe AST renderer, and `view-layout` is a
+  pure governed span resolver.
 
 ## Contract review
 

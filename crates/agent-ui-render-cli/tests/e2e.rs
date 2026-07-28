@@ -119,6 +119,38 @@ fn render_vue_force_replaces_unmanaged_directory() -> Result<(), Box<dyn std::er
     assert!(status.success());
     assert!(wrapper.is_file());
     assert!(renderer_dir.join("AgentUiRenderer.vue").is_file());
+    assert!(renderer_dir.join("components/ReportContent.vue").is_file());
+    assert!(
+        renderer_dir
+            .join("components/ReportNavigation.vue")
+            .is_file()
+    );
+    assert!(renderer_dir.join("components/ReportPanel.vue").is_file());
+    assert!(
+        renderer_dir
+            .join("components/SafeMarkdownContent.vue")
+            .is_file()
+    );
+    assert!(
+        renderer_dir
+            .join("components/charts/ChartInteractionBar.vue")
+            .is_file()
+    );
+    assert!(
+        renderer_dir
+            .join("components/charts/ChartTooltip.vue")
+            .is_file()
+    );
+    assert!(
+        renderer_dir
+            .join("composables/usePanelNavigation.ts")
+            .is_file()
+    );
+    assert!(
+        renderer_dir
+            .join("composables/useThemeControl.ts")
+            .is_file()
+    );
     assert!(renderer_dir.join("composables/vega-keyboard.ts").is_file());
     assert!(renderer_dir.join("composables/vega-runtime.ts").is_file());
     assert!(renderer_dir.join("composables/vega-tooltip.ts").is_file());

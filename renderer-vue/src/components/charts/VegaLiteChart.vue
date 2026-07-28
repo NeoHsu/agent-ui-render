@@ -13,17 +13,23 @@ import {
   sizeVegaSpec,
 } from "../../chart-data.js";
 import { useVegaLiteView } from "../../composables/useVegaLiteView.js";
-import type { Dataset, VegaLiteSpec } from "../../types.js";
+import type { Dataset, UITheme, VegaLiteSpec } from "../../types.js";
 import ChartInteractionBar from "./ChartInteractionBar.vue";
 import ChartTooltip from "./ChartTooltip.vue";
 
-const props = defineProps<{
-  spec: VegaLiteSpec;
-  datasetIds: string[];
-  datasets: Record<string, Dataset>;
-  chartLabel: string;
-  chartType: string;
-}>();
+const props = withDefaults(
+  defineProps<{
+    spec: VegaLiteSpec;
+    datasetIds: string[];
+    datasets: Record<string, Dataset>;
+    chartLabel: string;
+    chartType: string;
+    theme?: UITheme;
+  }>(),
+  {
+    theme: "report-light",
+  },
+);
 
 const host = useTemplateRef<HTMLElement>("host");
 const chartWidth = shallowRef(520);
@@ -57,8 +63,9 @@ const hydratedSpec = computed(
       props.datasets,
     ) as unknown as TopLevelSpec,
 );
+const themeKey = computed(() => props.theme);
 const { error, interactionActive, tooltip, resetInteraction, zoomBy } =
-  useVegaLiteView(host, hydratedSpec);
+  useVegaLiteView(host, hydratedSpec, themeKey);
 const showHoverGuide = computed(
   () =>
     tooltip.value.visible &&

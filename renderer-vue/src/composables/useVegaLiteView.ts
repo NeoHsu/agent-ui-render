@@ -29,6 +29,7 @@ export type {
 export function useVegaLiteView(
 	host: Readonly<ShallowRef<HTMLElement | null>>,
 	spec: ComputedRef<TopLevelSpec>,
+	theme: ComputedRef<string>,
 ) {
 	const activeView = shallowRef<View | null>(null);
 	const error = shallowRef<string | null>(null);
@@ -91,7 +92,7 @@ export function useVegaLiteView(
 		if (activeView.value) await zoomView(activeView.value, factor);
 	}
 
-	watch(spec, render, { immediate: true, flush: "post" });
+	watch([spec, theme], render, { immediate: true, flush: "post" });
 
 	onBeforeUnmount(() => {
 		generation += 1;

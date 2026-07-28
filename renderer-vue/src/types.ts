@@ -36,6 +36,13 @@ export type Metric = {
 export type UITheme = "report-light" | "technical-dark" | "executive-clean";
 export type UIDensity = "comfortable" | "compact";
 export type UIEmphasis = "strong" | "subtle";
+export type ViewLayout = "auto" | "half" | "full";
+
+export type ThemeControl = {
+	light: "report-light" | "executive-clean";
+	dark: "technical-dark";
+	default: "light" | "dark" | "system";
+};
 
 export type Alert = {
 	level: "info" | "success" | "warning" | "error" | "critical";
@@ -67,24 +74,39 @@ export type ViewIntent = {
 	columns?: string[];
 	priority?: "high" | "medium" | "low";
 	title?: string;
+	methodology?: string;
+	layout?: ViewLayout;
 	chart?: string;
 	datasets?: string[];
 	spec?: VegaLiteSpec;
 };
 
-export type Report = {
-	schema: "ui.input.normalized";
-	version: 1 | 2;
-	title?: string;
-	summary?: string;
-	theme?: UITheme;
-	density?: UIDensity;
-	emphasis?: UIEmphasis;
-	datasets?: Record<string, Dataset>;
+export type ReportContent = {
 	metrics?: Metric[];
 	insights?: string[];
 	markdown?: MarkdownSection[];
 	views?: ViewIntent[];
 	alerts?: Alert[];
 	assumptions?: string[];
+};
+
+export type ReportPanel = ReportContent & {
+	id: string;
+	label: string;
+	title?: string;
+	summary?: string;
+	methodology?: string;
+};
+
+export type Report = ReportContent & {
+	schema: "ui.input.normalized";
+	version: 1 | 2 | 3;
+	title?: string;
+	summary?: string;
+	theme?: UITheme;
+	themeControl?: ThemeControl;
+	density?: UIDensity;
+	emphasis?: UIEmphasis;
+	datasets?: Record<string, Dataset>;
+	panels?: ReportPanel[];
 };

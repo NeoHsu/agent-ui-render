@@ -1,116 +1,109 @@
 <script setup lang="ts">
-import { computed, type Component } from "vue";
+import { computed, type Component, useId } from "vue";
 import type {
   UIEmphasis,
   UIDensity,
   Report,
   UITheme,
-  ViewIntent,
 } from "./types";
-import AlertList from "./components/AlertList.vue";
-import AssumptionList from "./components/AssumptionList.vue";
-import InsightList from "./components/InsightList.vue";
-import MarkdownBlock from "./components/MarkdownBlock.vue";
-import MetricGrid from "./components/MetricGrid.vue";
+import ReportContent from "./components/ReportContent.vue";
 import ReportFooter from "./components/ReportFooter.vue";
 import ReportHeader from "./components/ReportHeader.vue";
-import ReportViewBlock from "./components/ReportViewBlock.vue";
+import ReportNavigation from "./components/ReportNavigation.vue";
+import ReportPanel from "./components/ReportPanel.vue";
+import ThemeToggle from "./components/ThemeToggle.vue";
+import { usePanelNavigation } from "./composables/usePanelNavigation.js";
+import { useThemeControl } from "./composables/useThemeControl.js";
 
-const props = defineProps<{
-  input: Report;
-  theme?: UITheme;
-  density?: UIDensity;
-  emphasis?: UIEmphasis;
-  advancedChartComponent?: Component;
-}>();
+const props = withDefaults(
+  defineProps<{
+    input: Report;
+    theme?: UITheme;
+    density?: UIDensity;
+    emphasis?: UIEmphasis;
+    syncFragment?: boolean;
+    advancedChartComponent?: Component;
+  }>(),
+  {
+    syncFragment: true,
+  },
+);
 
 const title = computed(() => props.input.title || "Agent UI Report");
 const summary = computed(() => props.input.summary);
-const themeName = computed(
-  () => props.theme ?? props.input.theme ?? "report-light",
-);
 const densityName = computed(
   () => props.density ?? props.input.density ?? "comfortable",
 );
 const emphasisName = computed(
   () => props.emphasis ?? props.input.emphasis ?? "strong",
 );
-
-const alerts = computed(() => props.input.alerts ?? []);
-const metrics = computed(() => props.input.metrics ?? []);
-const insights = computed(() => props.input.insights ?? []);
-const markdownSections = computed(() => props.input.markdown ?? []);
-const views = computed(() => props.input.views ?? []);
 const datasets = computed(() => props.input.datasets ?? {});
-const orderedViews = computed(() => [
-  ...views.value.filter((view) => view.intent !== "precise_records"),
-  ...views.value.filter((view) => view.intent === "precise_records"),
-]);
-const chartViews = computed(() =>
-  orderedViews.value.filter((view) => view.intent !== "precise_records"),
+const panels = computed(() =>
+  props.input.version === 3 ? (props.input.panels ?? []) : [],
 );
-const useSplitChartLayout = computed(
-  () =>
-    chartViews.value.length > 1 &&
-    !chartViews.value.some((view) => view.intent === "trend"),
-);
-const fullWidthChartTypes = new Set([
-  "gantt",
-  "bullet",
-  "parallel-coordinates",
-  "candlestick",
-  "errorband",
-  "trail",
-  "layer",
-  "facet",
-  "concat",
-  "repeat",
-]);
+const themeControl = computed(() => props.input.themeControl);
+const idPrefix = `agent-report-${useId().replace(/[^a-z0-9-]/gi, "")}`;
 
-function layoutForView(view: ViewIntent): "full" | "half" {
-  if (view.intent === "precise_records") return "full";
-  if (view.intent === "chart" && fullWidthChartTypes.has(view.chart ?? "")) {
-    return "full";
-  }
-  return useSplitChartLayout.value ? "half" : "full";
-}
-
-const assumptions = computed(() => props.input.assumptions ?? []);
+const { theme: themeName, canToggle, toggle } = useThemeControl({
+  hostTheme: computed(() => props.theme),
+  fixedTheme: computed(() => props.input.theme),
+  control: themeControl,
+});
+const { activeId, activate } = usePanelNavigation({
+  panels,
+  syncFragment: computed(() => props.syncFragment),
+});
+const activePanelId = computed({
+  get: () => activeId.value,
+  set: (id: string) => activate(id),
+});
 </script>
 
 <template>
   <article
     class="agent-ui-render"
     :data-theme="themeName"
+    :data-report-version="input.version"
+    :data-theme-control="themeControl ? 'true' : undefined"
+    :data-light-theme="themeControl?.light"
     :data-density="densityName"
     :data-emphasis="emphasisName"
   >
-    <ReportHeader :title="title" :summary="summary" />
+    <ReportHeader :title="title" :summary="summary">
+      <template #actions>
+        <ThemeToggle
+          v-if="canToggle"
+          :theme="themeName"
+          @toggle="toggle"
+        />
+      </template>
+    </ReportHeader>
 
-    <AlertList :alerts="alerts" />
-    <MetricGrid :metrics="metrics" />
-    <InsightList :insights="insights" />
-    <MarkdownBlock
-      v-for="(section, index) in markdownSections"
-      :key="`markdown-${index}`"
-      :title="section.title"
-      :content="section.content"
+    <ReportContent
+      :content="input"
+      :datasets="datasets"
+      :heading-level="2"
+      :theme="themeName"
+      :advanced-chart-component="advancedChartComponent"
     />
 
-    <div v-if="orderedViews.length" class="report-views">
-      <ReportViewBlock
-        v-for="(view, index) in orderedViews"
-        :key="`${view.data}-${view.intent}-${index}`"
-        :view="view"
-        :dataset="datasets[view.data]"
-        :datasets="datasets"
-        :index="index"
-        :layout="layoutForView(view)"
-        :advanced-chart-component="advancedChartComponent"
-      />
-    </div>
+    <ReportNavigation
+      v-if="panels.length"
+      v-model="activePanelId"
+      :panels="panels"
+      :id-prefix="idPrefix"
+    />
+    <ReportPanel
+      v-for="panel in panels"
+      :key="panel.id"
+      :panel="panel"
+      :active="panel.id === activePanelId"
+      :datasets="datasets"
+      :id-prefix="idPrefix"
+      :theme="themeName"
+      :advanced-chart-component="advancedChartComponent"
+    />
 
-    <AssumptionList :assumptions="assumptions" />
     <ReportFooter />
   </article>
 </template>
