@@ -90,6 +90,28 @@ fn schema_enums_match_centralized_code_mappings() -> Result<(), Box<dyn Error>> 
         ),
         compact::DELTA_FORMAT_CODES
     );
+    let compact_v3_schema: Value = serde_json::from_str(COMPACT_V3_SCHEMA)?;
+    assert_eq!(
+        strings_at(
+            &compact_v3_schema,
+            "/$defs/metricDelta/oneOf/1/prefixItems/1/enum"
+        ),
+        compact::DELTA_FORMAT_CODES
+    );
+    assert_eq!(
+        strings_at(
+            &compact_v3_schema,
+            "/$defs/presentationOptions/properties/span/enum"
+        ),
+        domain::VIEW_LAYOUTS
+    );
+    assert_eq!(
+        strings_at(
+            &compact_v3_schema,
+            "/$defs/themeControl/properties/default/enum"
+        ),
+        domain::THEME_CONTROL_DEFAULTS
+    );
 
     let normalized_schema: Value = serde_json::from_str(NORMALIZED_SCHEMA)?;
     assert_eq!(
@@ -130,6 +152,19 @@ fn schema_enums_match_centralized_code_mappings() -> Result<(), Box<dyn Error>> 
         domain::ALERT_LEVELS
     );
 
+    let normalized_v3_schema: Value = serde_json::from_str(NORMALIZED_V3_SCHEMA)?;
+    assert_eq!(
+        strings_at(&normalized_v3_schema, "/properties/theme/enum"),
+        domain::THEMES
+    );
+    assert_eq!(
+        strings_at(
+            &normalized_v3_schema,
+            "/$defs/legacyView/properties/layout/enum"
+        ),
+        domain::VIEW_LAYOUTS
+    );
+
     let spec_schema: Value = serde_json::from_str(SPEC_SCHEMA)?;
     assert_eq!(
         strings_at(&spec_schema, "/properties/theme/enum"),
@@ -142,6 +177,16 @@ fn schema_enums_match_centralized_code_mappings() -> Result<(), Box<dyn Error>> 
     assert_eq!(
         strings_at(&spec_schema, "/$defs/alertBlock/properties/level/enum"),
         domain::ALERT_LEVELS
+    );
+
+    let spec_v3_schema: Value = serde_json::from_str(SPEC_V3_SCHEMA)?;
+    assert_eq!(
+        strings_at(&spec_v3_schema, "/properties/theme/enum"),
+        domain::THEMES
+    );
+    assert_eq!(
+        strings_at(&spec_v3_schema, "/$defs/block/properties/layout/enum"),
+        domain::VIEW_LAYOUTS
     );
 
     let config_schema: Value = serde_json::from_str(CONFIG_SCHEMA)?;
@@ -160,6 +205,10 @@ fn schema_enums_match_centralized_code_mappings() -> Result<(), Box<dyn Error>> 
     assert!(!config_validator.is_valid(&json!({
         "documentLanguage": "en\"><script>bad()</script>"
     })));
+    let panel_limit_config = json!({"limits": {"maxPanels": 20}});
+    assert!(config_validator.is_valid(&panel_limit_config));
+    let runtime_config: RuntimeConfig = serde_json::from_value(panel_limit_config)?;
+    assert_eq!(runtime_config.limits.max_panels, Some(20));
     let schema_theme_tokens = config_schema["$defs"]["themeTokens"]["properties"]
         .as_object()
         .ok_or_else(|| io::Error::other("config schema theme token properties should exist"))?

@@ -8,6 +8,7 @@ use super::super::shared::{
 
 pub(super) fn validate_normalized_metrics(
     value: Option<&Value>,
+    path: &str,
     limits: &Limits,
     report: &mut ValidationReport,
 ) {
@@ -15,24 +16,18 @@ pub(super) fn validate_normalized_metrics(
         return;
     };
     let Some(metrics) = value.as_array() else {
-        report.error("$.metrics", "field 'metrics' must be an array when present");
+        report.error(path, "field 'metrics' must be an array when present");
         return;
     };
-    validate_count(
-        metrics.len(),
-        limits.max_metrics,
-        "$.metrics",
-        "metrics",
-        report,
-    );
+    validate_count(metrics.len(), limits.max_metrics, path, "metrics", report);
     for (index, metric) in metrics.iter().enumerate() {
-        let path = format!("$.metrics[{index}]");
+        let metric_path = format!("{path}[{index}]");
         let Some(object) = metric.as_object() else {
-            report.error(path, "metric must be an object");
+            report.error(metric_path, "metric must be an object");
             continue;
         };
         validate_unknown_fields(
-            &path,
+            &metric_path,
             object,
             &["label", "value", "format", "unit", "delta"],
             report,
@@ -40,24 +35,27 @@ pub(super) fn validate_normalized_metrics(
         if let Some(label) = object.get("label").and_then(Value::as_str) {
             validate_string_length(
                 label,
-                &format!("{path}.label"),
+                &format!("{metric_path}.label"),
                 limits.max_string_chars,
                 "metric label",
                 report,
             );
         } else {
-            report.error(format!("{path}.label"), "metric label must be a string");
+            report.error(
+                format!("{metric_path}.label"),
+                "metric label must be a string",
+            );
         }
         if let Some(value) = object.get("value") {
             if !is_primitive(value) {
                 report.error(
-                    format!("{path}.value"),
+                    format!("{metric_path}.value"),
                     "metric value must be string, number, boolean, or null",
                 );
             } else if let Some(text) = value.as_str() {
                 validate_string_length(
                     text,
-                    &format!("{path}.value"),
+                    &format!("{metric_path}.value"),
                     limits.max_string_chars,
                     "metric value",
                     report,
@@ -65,7 +63,7 @@ pub(super) fn validate_normalized_metrics(
             }
         } else {
             report.error(
-                format!("{path}.value"),
+                format!("{metric_path}.value"),
                 "metric value must be string, number, boolean, or null",
             );
         }
@@ -73,16 +71,22 @@ pub(super) fn validate_normalized_metrics(
             if let Some(format) = format.as_str() {
                 validate_string_length(
                     format,
-                    &format!("{path}.format"),
+                    &format!("{metric_path}.format"),
                     limits.max_string_chars,
                     "metric format",
                     report,
                 );
                 if !domain::METRIC_FORMATS.contains(&format) {
-                    report.error(format!("{path}.format"), "metric format is unsupported");
+                    report.error(
+                        format!("{metric_path}.format"),
+                        "metric format is unsupported",
+                    );
                 }
             } else {
-                report.error(format!("{path}.format"), "metric format is unsupported");
+                report.error(
+                    format!("{metric_path}.format"),
+                    "metric format is unsupported",
+                );
             }
         }
     }
@@ -90,6 +94,7 @@ pub(super) fn validate_normalized_metrics(
 
 pub(super) fn validate_normalized_markdown(
     value: Option<&Value>,
+    path: &str,
     limits: &Limits,
     report: &mut ValidationReport,
 ) {
@@ -97,39 +102,36 @@ pub(super) fn validate_normalized_markdown(
         return;
     };
     let Some(sections) = value.as_array() else {
-        report.error(
-            "$.markdown",
-            "field 'markdown' must be an array when present",
-        );
+        report.error(path, "field 'markdown' must be an array when present");
         return;
     };
     validate_count(
         sections.len(),
         limits.max_markdown_sections,
-        "$.markdown",
+        path,
         "markdown sections",
         report,
     );
     let mut total_markdown_chars = 0usize;
     for (index, section) in sections.iter().enumerate() {
-        let path = format!("$.markdown[{index}]");
+        let section_path = format!("{path}[{index}]");
         let Some(object) = section.as_object() else {
-            report.error(path, "markdown section must be an object");
+            report.error(section_path, "markdown section must be an object");
             continue;
         };
-        validate_unknown_fields(&path, object, &["title", "content"], report);
+        validate_unknown_fields(&section_path, object, &["title", "content"], report);
         if let Some(title) = object.get("title") {
             if let Some(title) = title.as_str() {
                 validate_string_length(
                     title,
-                    &format!("{path}.title"),
+                    &format!("{section_path}.title"),
                     limits.max_string_chars,
                     "markdown title",
                     report,
                 );
             } else {
                 report.error(
-                    format!("{path}.title"),
+                    format!("{section_path}.title"),
                     "markdown title must be a string when present",
                 );
             }
@@ -138,21 +140,21 @@ pub(super) fn validate_normalized_markdown(
             total_markdown_chars = total_markdown_chars.saturating_add(content.chars().count());
             validate_string_length(
                 content,
-                &format!("{path}.content"),
+                &format!("{section_path}.content"),
                 limits.max_markdown_section_chars,
                 "markdown content",
                 report,
             );
         } else {
             report.error(
-                format!("{path}.content"),
+                format!("{section_path}.content"),
                 "markdown content must be a string",
             );
         }
     }
     if total_markdown_chars > limits.max_total_markdown_chars {
         report.error(
-            "$.markdown",
+            path,
             format!(
                 "total markdown length {total_markdown_chars} chars exceeds max {}",
                 limits.max_total_markdown_chars
@@ -163,6 +165,7 @@ pub(super) fn validate_normalized_markdown(
 
 pub(super) fn validate_normalized_alerts(
     value: Option<&Value>,
+    path: &str,
     limits: &Limits,
     report: &mut ValidationReport,
 ) {
@@ -170,49 +173,43 @@ pub(super) fn validate_normalized_alerts(
         return;
     };
     let Some(alerts) = value.as_array() else {
-        report.error("$.alerts", "field 'alerts' must be an array when present");
+        report.error(path, "field 'alerts' must be an array when present");
         return;
     };
-    validate_count(
-        alerts.len(),
-        limits.max_alerts,
-        "$.alerts",
-        "alerts",
-        report,
-    );
+    validate_count(alerts.len(), limits.max_alerts, path, "alerts", report);
     for (index, alert) in alerts.iter().enumerate() {
-        let path = format!("$.alerts[{index}]");
+        let alert_path = format!("{path}[{index}]");
         let Some(object) = alert.as_object() else {
-            report.error(path, "alert must be an object");
+            report.error(alert_path, "alert must be an object");
             continue;
         };
-        validate_unknown_fields(&path, object, &["level", "title", "content"], report);
+        validate_unknown_fields(&alert_path, object, &["level", "title", "content"], report);
         if let Some(level) = object.get("level").and_then(Value::as_str) {
             validate_string_length(
                 level,
-                &format!("{path}.level"),
+                &format!("{alert_path}.level"),
                 limits.max_string_chars,
                 "alert level",
                 report,
             );
             if !is_alert_level(level) {
-                report.error(format!("{path}.level"), "alert level is unsupported");
+                report.error(format!("{alert_path}.level"), "alert level is unsupported");
             }
         } else {
-            report.error(format!("{path}.level"), "alert level is unsupported");
+            report.error(format!("{alert_path}.level"), "alert level is unsupported");
         }
         if let Some(title) = object.get("title") {
             if let Some(title) = title.as_str() {
                 validate_string_length(
                     title,
-                    &format!("{path}.title"),
+                    &format!("{alert_path}.title"),
                     limits.max_string_chars,
                     "alert title",
                     report,
                 );
             } else {
                 report.error(
-                    format!("{path}.title"),
+                    format!("{alert_path}.title"),
                     "alert title must be a string when present",
                 );
             }
@@ -220,13 +217,16 @@ pub(super) fn validate_normalized_alerts(
         if let Some(content) = object.get("content").and_then(Value::as_str) {
             validate_string_length(
                 content,
-                &format!("{path}.content"),
+                &format!("{alert_path}.content"),
                 limits.max_string_chars,
                 "alert content",
                 report,
             );
         } else {
-            report.error(format!("{path}.content"), "alert content must be a string");
+            report.error(
+                format!("{alert_path}.content"),
+                "alert content must be a string",
+            );
         }
     }
 }

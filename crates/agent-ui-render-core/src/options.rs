@@ -15,6 +15,7 @@ pub struct Limits {
     pub max_cells_per_dataset: usize,
     pub max_total_rows: usize,
     pub max_total_cells: usize,
+    pub max_panels: usize,
     pub max_metrics: usize,
     pub max_views: usize,
     pub max_alerts: usize,
@@ -39,6 +40,7 @@ impl Default for Limits {
             max_cells_per_dataset: 100_000,
             max_total_rows: 20_000,
             max_total_cells: 250_000,
+            max_panels: 20,
             max_metrics: 50,
             max_views: 50,
             max_alerts: 50,
@@ -155,6 +157,7 @@ pub struct LimitOverrides {
     pub max_cells_per_dataset: Option<usize>,
     pub max_total_rows: Option<usize>,
     pub max_total_cells: Option<usize>,
+    pub max_panels: Option<usize>,
     pub max_metrics: Option<usize>,
     pub max_views: Option<usize>,
     pub max_alerts: Option<usize>,
@@ -187,6 +190,7 @@ impl LimitOverrides {
         );
         apply(self.max_total_rows, &mut limits.max_total_rows);
         apply(self.max_total_cells, &mut limits.max_total_cells);
+        apply(self.max_panels, &mut limits.max_panels);
         apply(self.max_metrics, &mut limits.max_metrics);
         apply(self.max_views, &mut limits.max_views);
         apply(self.max_alerts, &mut limits.max_alerts);

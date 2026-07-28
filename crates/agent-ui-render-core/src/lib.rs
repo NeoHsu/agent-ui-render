@@ -11,7 +11,8 @@ pub mod wire;
 
 pub use diagnostic::{Finding, FindingLevel, ValidationReport};
 pub use domain::{
-    Alert, Column, Dataset, MarkdownSection, Metric, MetricDelta, Report, ViewIntent,
+    Alert, Column, Dataset, MarkdownSection, Metric, MetricDelta, Report, ReportPanel,
+    ThemeControl, ViewIntent,
 };
 pub use normalize::{NormalizationResult, normalize_report};
 pub use options::{

@@ -132,6 +132,8 @@ fn chart_view(
         columns: None,
         priority: None,
         title,
+        methodology: None,
+        layout: None,
         chart: Some(chart.to_owned()),
         datasets: Some(datasets),
         spec: Some(spec),

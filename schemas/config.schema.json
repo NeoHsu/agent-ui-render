@@ -18,6 +18,7 @@
         "maxCellsPerDataset": { "$ref": "#/$defs/nonNegativeInteger" },
         "maxTotalRows": { "$ref": "#/$defs/nonNegativeInteger" },
         "maxTotalCells": { "$ref": "#/$defs/nonNegativeInteger" },
+        "maxPanels": { "$ref": "#/$defs/nonNegativeInteger" },
         "maxMetrics": { "$ref": "#/$defs/nonNegativeInteger" },
         "maxViews": { "$ref": "#/$defs/nonNegativeInteger" },
         "maxAlerts": { "$ref": "#/$defs/nonNegativeInteger" },

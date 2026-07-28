@@ -28,15 +28,17 @@ pub(super) struct ValidatedRows {
 
 pub(super) fn validate_presentation_options(
     object: &Map<String, Value>,
+    path: &str,
     report: &mut ValidationReport,
 ) {
-    validate_token(object, "theme", domain::THEMES, report);
-    validate_token(object, "density", domain::DENSITIES, report);
-    validate_token(object, "emphasis", domain::EMPHASES, report);
+    validate_token(object, path, "theme", domain::THEMES, report);
+    validate_token(object, path, "density", domain::DENSITIES, report);
+    validate_token(object, path, "emphasis", domain::EMPHASES, report);
 }
 
 pub(super) fn validate_token(
     object: &Map<String, Value>,
+    path: &str,
     key: &str,
     allowed: &[&str],
     report: &mut ValidationReport,
@@ -45,11 +47,11 @@ pub(super) fn validate_token(
         match value.as_str() {
             Some(text) if allowed.contains(&text) => {}
             Some(_) => report.error(
-                format!("$.{key}"),
+                format!("{path}.{key}"),
                 format!("field '{key}' has unsupported value"),
             ),
             None => report.error(
-                format!("$.{key}"),
+                format!("{path}.{key}"),
                 format!("field '{key}' must be a string when present"),
             ),
         }
@@ -146,8 +148,9 @@ pub(super) fn validate_dataset_totals<'a>(
 }
 
 pub(super) fn validate_string_array(
-    name: &str,
     value: Option<&Value>,
+    path: &str,
+    label: &str,
     limits: &Limits,
     report: &mut ValidationReport,
 ) {
@@ -155,25 +158,22 @@ pub(super) fn validate_string_array(
         return;
     };
     let Some(items) = value.as_array() else {
-        report.error(
-            format!("$.{name}"),
-            format!("field '{name}' must be an array when present"),
-        );
+        report.error(path, format!("{label} must be an array when present"));
         return;
     };
     for (index, item) in items.iter().enumerate() {
         if let Some(text) = item.as_str() {
             validate_string_length(
                 text,
-                &format!("$.{name}[{index}]"),
+                &format!("{path}[{index}]"),
                 limits.max_string_chars,
-                &format!("field '{name}' entry"),
+                &format!("{label} entry"),
                 report,
             );
         } else {
             report.error(
-                format!("$.{name}[{index}]"),
-                format!("field '{name}' entries must be strings"),
+                format!("{path}[{index}]"),
+                format!("{label} entries must be strings"),
             );
         }
     }

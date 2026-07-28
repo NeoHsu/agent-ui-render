@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/agent-ui/v3/spec.schema.json",
+  "title": "UiSpecV3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "version", "blocks", "panels"],
+  "not": { "required": ["theme", "themeControl"] },
+  "properties": {
+    "schema": { "const": "ui.spec" },
+    "version": { "const": 3 },
+    "title": { "type": "string" },
+    "summary": { "type": "string" },
+    "theme": { "enum": ["report-light", "technical-dark", "executive-clean"] },
+    "themeControl": { "$ref": "#/$defs/themeControl" },
+    "density": { "enum": ["comfortable", "compact"] },
+    "emphasis": { "enum": ["strong", "subtle"] },
+    "datasets": { "type": "object" },
+    "blocks": { "type": "array", "items": { "$ref": "#/$defs/block" } },
+    "panels": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/panel" }
+    }
+  },
+  "$defs": {
+    "themeControl": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["light", "dark", "default"],
+      "properties": {
+        "light": { "enum": ["report-light", "executive-clean"] },
+        "dark": { "const": "technical-dark" },
+        "default": { "enum": ["light", "dark", "system"] }
+      }
+    },
+    "block": {
+      "type": "object",
+      "required": ["id", "type"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "type": { "enum": ["text", "markdown", "metric", "table", "chart", "alert"] },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "label": { "type": "string" },
+        "value": {},
+        "format": { "type": "string" },
+        "unit": { "type": "string" },
+        "delta": { "type": "object" },
+        "variant": { "type": "string" },
+        "level": { "type": "string" },
+        "data": { "type": "string" },
+        "columns": { "type": "array", "items": { "type": "string" } },
+        "sort": { "type": "object" },
+        "chart": { "type": "string" },
+        "orientation": { "type": "string" },
+        "x": { "type": "string" },
+        "y": { "type": "array", "items": { "type": "string" } },
+        "datasets": { "type": "array", "items": { "type": "string" } },
+        "spec": { "type": "object" },
+        "methodology": { "type": "string" },
+        "layout": { "enum": ["auto", "half", "full"] }
+      }
+    },
+    "panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "blocks"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$" },
+        "label": { "type": "string", "minLength": 1 },
+        "title": { "type": "string" },
+        "summary": { "type": ["string", "null"] },
+        "methodology": { "type": ["string", "null"] },
+        "blocks": { "type": "array", "items": { "$ref": "#/$defs/block" } }
+      }
+    }
+  }
+}

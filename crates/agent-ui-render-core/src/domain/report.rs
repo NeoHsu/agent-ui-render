@@ -7,6 +7,7 @@ pub const NORMALIZED_SCHEMA: &str = "ui.input.normalized";
 pub const SPEC_SCHEMA: &str = "ui.spec";
 pub const FORMAT_VERSION: u32 = 1;
 pub const FORMAT_VERSION_V2: u32 = 2;
+pub const FORMAT_VERSION_V3: u32 = 3;
 
 pub const THEME_REPORT_LIGHT: &str = "report-light";
 pub const THEME_TECHNICAL_DARK: &str = "technical-dark";
@@ -16,6 +17,16 @@ pub const THEMES: &[&str] = &[
     THEME_TECHNICAL_DARK,
     THEME_EXECUTIVE_CLEAN,
 ];
+pub const THEME_CONTROL_LIGHT_THEMES: &[&str] = &[THEME_REPORT_LIGHT, THEME_EXECUTIVE_CLEAN];
+pub const THEME_CONTROL_DARK_THEMES: &[&str] = &[THEME_TECHNICAL_DARK];
+pub const THEME_CONTROL_DEFAULT_LIGHT: &str = "light";
+pub const THEME_CONTROL_DEFAULT_DARK: &str = "dark";
+pub const THEME_CONTROL_DEFAULT_SYSTEM: &str = "system";
+pub const THEME_CONTROL_DEFAULTS: &[&str] = &[
+    THEME_CONTROL_DEFAULT_LIGHT,
+    THEME_CONTROL_DEFAULT_DARK,
+    THEME_CONTROL_DEFAULT_SYSTEM,
+];
 
 pub const DENSITY_COMFORTABLE: &str = "comfortable";
 pub const DENSITY_COMPACT: &str = "compact";
@@ -24,6 +35,11 @@ pub const DENSITIES: &[&str] = &[DENSITY_COMFORTABLE, DENSITY_COMPACT];
 pub const EMPHASIS_STRONG: &str = "strong";
 pub const EMPHASIS_SUBTLE: &str = "subtle";
 pub const EMPHASES: &[&str] = &[EMPHASIS_STRONG, EMPHASIS_SUBTLE];
+
+pub const VIEW_LAYOUT_AUTO: &str = "auto";
+pub const VIEW_LAYOUT_HALF: &str = "half";
+pub const VIEW_LAYOUT_FULL: &str = "full";
+pub const VIEW_LAYOUTS: &[&str] = &[VIEW_LAYOUT_AUTO, VIEW_LAYOUT_HALF, VIEW_LAYOUT_FULL];
 
 pub const COLUMN_TYPE_STRING: &str = "string";
 pub const COLUMN_TYPE_NUMBER: &str = "number";
@@ -161,6 +177,10 @@ pub struct ViewIntent {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub methodology: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub layout: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub chart: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub datasets: Option<Vec<String>>,
@@ -217,6 +237,39 @@ pub struct MarkdownSection {
     pub content: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ThemeControl {
+    pub light: String,
+    pub dark: String,
+    #[serde(rename = "default")]
+    pub default_mode: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ReportPanel {
+    pub id: String,
+    pub label: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub methodology: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub metrics: Vec<Metric>,
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub insights: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub markdown: Vec<MarkdownSection>,
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub views: Vec<ViewIntent>,
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub alerts: Vec<Alert>,
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub assumptions: Vec<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Report {
     pub schema: String,
@@ -227,6 +280,8 @@ pub struct Report {
     pub summary: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub theme: Option<String>,
+    #[serde(rename = "themeControl", skip_serializing_if = "Option::is_none")]
+    pub theme_control: Option<ThemeControl>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub density: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -245,6 +300,8 @@ pub struct Report {
     pub alerts: Vec<Alert>,
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub assumptions: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub panels: Vec<ReportPanel>,
 }
 
 impl Default for Report {
@@ -255,6 +312,7 @@ impl Default for Report {
             title: None,
             summary: None,
             theme: None,
+            theme_control: None,
             density: None,
             emphasis: None,
             datasets: BTreeMap::new(),
@@ -264,6 +322,7 @@ impl Default for Report {
             views: Vec::new(),
             alerts: Vec::new(),
             assumptions: Vec::new(),
+            panels: Vec::new(),
         }
     }
 }

@@ -9,8 +9,39 @@ use super::super::shared::{
     normalized_view_requires_x, validate_count, validate_string_length, validate_unknown_fields,
 };
 
+const VIEW_KEYS: &[&str] = &[
+    "intent",
+    "data",
+    "x",
+    "measures",
+    "dimensions",
+    "columns",
+    "priority",
+    "title",
+    "chart",
+    "datasets",
+    "spec",
+];
+
+const VIEW_KEYS_V3: &[&str] = &[
+    "intent",
+    "data",
+    "x",
+    "measures",
+    "dimensions",
+    "columns",
+    "priority",
+    "title",
+    "methodology",
+    "layout",
+    "chart",
+    "datasets",
+    "spec",
+];
+
 pub(super) fn validate_normalized_views(
     value: Option<&Value>,
+    path: &str,
     version: u64,
     datasets: &BTreeMap<String, DatasetInfo>,
     limits: &Limits,
@@ -20,46 +51,42 @@ pub(super) fn validate_normalized_views(
         return;
     };
     let Some(views) = value.as_array() else {
-        report.error("$.views", "field 'views' must be an array when present");
+        report.error(path, "field 'views' must be an array when present");
         return;
     };
-    validate_count(views.len(), limits.max_views, "$.views", "views", report);
+    validate_count(views.len(), limits.max_views, path, "views", report);
     for (index, view) in views.iter().enumerate() {
-        validate_normalized_view(view, index, version, datasets, limits, report);
+        validate_normalized_view(
+            view,
+            &format!("{path}[{index}]"),
+            version,
+            datasets,
+            limits,
+            report,
+        );
     }
 }
 
 fn validate_normalized_view(
     view: &Value,
-    index: usize,
+    path: &str,
     version: u64,
     datasets: &BTreeMap<String, DatasetInfo>,
     limits: &Limits,
     report: &mut ValidationReport,
 ) {
-    let path = format!("$.views[{index}]");
     let Some(object) = view.as_object() else {
         report.error(path, "view must be an object");
         return;
     };
-    validate_unknown_fields(
-        &path,
-        object,
-        &[
-            "intent",
-            "data",
-            "x",
-            "measures",
-            "dimensions",
-            "columns",
-            "priority",
-            "title",
-            "chart",
-            "datasets",
-            "spec",
-        ],
-        report,
-    );
+    let allowed = if version == u64::from(domain::FORMAT_VERSION_V3) {
+        VIEW_KEYS_V3
+    } else {
+        VIEW_KEYS
+    };
+    validate_unknown_fields(path, object, allowed, report);
+    validate_view_presentation(object, path, version, limits, report);
+
     let Some(intent) = object.get("intent").and_then(Value::as_str) else {
         report.error(format!("{path}.intent"), "view intent must be a string");
         return;
@@ -79,7 +106,7 @@ fn validate_normalized_view(
         return;
     }
     if intent == domain::VIEW_INTENT_CHART {
-        validate_normalized_chart_view(object, &path, version, datasets, limits, report);
+        validate_normalized_chart_view(object, path, version, datasets, limits, report);
         return;
     }
     let Some(data_id) = object.get("data").and_then(Value::as_str) else {
@@ -100,7 +127,7 @@ fn validate_normalized_view(
         );
         return;
     };
-    validate_normalized_view_columns(object.get("columns"), &path, dataset, limits, report);
+    validate_normalized_view_columns(object.get("columns"), path, dataset, limits, report);
     if matches!(
         intent,
         domain::VIEW_INTENT_OVERVIEW | domain::VIEW_INTENT_PRECISE_RECORDS
@@ -147,42 +174,109 @@ fn validate_normalized_view(
         return;
     }
     if let Some(measures) = measures {
-        for (measure_index, measure) in measures.iter().enumerate() {
-            let measure_path = format!("{path}.measures[{measure_index}]");
-            let Some(measure_key) = measure.as_str() else {
-                report.error(measure_path, "measure key must be a string");
-                continue;
-            };
+        validate_normalized_measures(measures, path, intent, x_key, dataset, limits, report);
+    }
+}
+
+fn validate_view_presentation(
+    object: &Map<String, Value>,
+    path: &str,
+    version: u64,
+    limits: &Limits,
+    report: &mut ValidationReport,
+) {
+    if let Some(title) = object.get("title") {
+        if let Some(title) = title.as_str() {
             validate_string_length(
-                measure_key,
-                &measure_path,
+                title,
+                &format!("{path}.title"),
                 limits.max_string_chars,
-                "measure key",
+                "view title",
                 report,
             );
-            let column = dataset
-                .columns
-                .iter()
-                .find(|column| column.key == measure_key);
-            let Some(column) = column else {
-                report.error(
-                    measure_path,
-                    format!("measure column '{measure_key}' does not exist"),
-                );
-                continue;
-            };
-            if !is_numeric_normalized(column) {
-                report.error(
-                    measure_path.clone(),
-                    "chart measure column must be numeric-compatible",
-                );
-            }
-            if intent == domain::VIEW_INTENT_RELATIONSHIP && Some(measure_key) == x_key {
-                report.error(
-                    measure_path,
-                    "relationship measure column must be distinct from x column",
-                );
-            }
+        } else {
+            report.error(
+                format!("{path}.title"),
+                "view title must be a string when present",
+            );
+        }
+    }
+    if version != u64::from(domain::FORMAT_VERSION_V3) {
+        return;
+    }
+    if let Some(methodology) = object.get("methodology") {
+        if let Some(methodology) = methodology.as_str() {
+            validate_string_length(
+                methodology,
+                &format!("{path}.methodology"),
+                limits.max_markdown_section_chars,
+                "view methodology",
+                report,
+            );
+        } else {
+            report.error(
+                format!("{path}.methodology"),
+                "view methodology must be a string when present",
+            );
+        }
+    }
+    if let Some(layout) = object.get("layout")
+        && !layout
+            .as_str()
+            .is_some_and(|layout| domain::VIEW_LAYOUTS.contains(&layout))
+    {
+        report.error(
+            format!("{path}.layout"),
+            "view layout must be 'auto', 'half', or 'full'",
+        );
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn validate_normalized_measures(
+    measures: &[Value],
+    path: &str,
+    intent: &str,
+    x_key: Option<&str>,
+    dataset: &DatasetInfo,
+    limits: &Limits,
+    report: &mut ValidationReport,
+) {
+    for (measure_index, measure) in measures.iter().enumerate() {
+        let measure_path = format!("{path}.measures[{measure_index}]");
+        let Some(measure_key) = measure.as_str() else {
+            report.error(measure_path, "measure key must be a string");
+            continue;
+        };
+        validate_string_length(
+            measure_key,
+            &measure_path,
+            limits.max_string_chars,
+            "measure key",
+            report,
+        );
+        let column = dataset
+            .columns
+            .iter()
+            .find(|column| column.key == measure_key);
+        let Some(column) = column else {
+            report.error(
+                measure_path,
+                format!("measure column '{measure_key}' does not exist"),
+            );
+            continue;
+        };
+        if !is_numeric_normalized(column) {
+            report.error(
+                measure_path.clone(),
+                "chart measure column must be numeric-compatible",
+            );
+        }
+        if intent == domain::VIEW_INTENT_RELATIONSHIP && Some(measure_key) == x_key {
+            report.error(
+                measure_path,
+                "relationship measure column must be distinct from x column",
+            );
         }
     }
 }
@@ -195,10 +289,12 @@ fn validate_normalized_chart_view(
     limits: &Limits,
     report: &mut ValidationReport,
 ) {
-    if version != u64::from(domain::FORMAT_VERSION_V2) {
+    if version != u64::from(domain::FORMAT_VERSION_V2)
+        && version != u64::from(domain::FORMAT_VERSION_V3)
+    {
         report.error(
             format!("{path}.intent"),
-            "explicit chart views require normalized input version 2",
+            "explicit chart views require normalized input version 2 or 3",
         );
     }
     let Some(data_id) = object.get("data").and_then(Value::as_str) else {

@@ -26,6 +26,10 @@ version 2 behavior unchanged.
 - `crates/agent-ui-render-core/src/options.rs`
 - `crates/agent-ui-render-core/src/wire/mod.rs`
 - `crates/agent-ui-render-core/src/wire/compact/codes.rs`
+- `crates/agent-ui-render-core/src/wire/compact/views.rs` only to initialize
+  new domain fields to `None`
+- `crates/agent-ui-render-core/src/wire/v2.rs` only to initialize new domain
+  fields to `None`
 - `crates/agent-ui-render-core/src/wire/v3/**`
 - `crates/agent-ui-render-core/src/validate/**`
 - `crates/agent-ui-render-core/tests/core.rs`
@@ -37,6 +41,8 @@ version 2 behavior unchanged.
 - `schemas/v3/normalized.schema.json`
 - `schemas/v3/spec.schema.json`
 - `docs/v3-implementation/PROGRESS.md`
+- `docs/v3-implementation/TASK-01-schema-domain-validation.md` only to
+  reconcile mechanically required constructor paths
 
 ## Forbidden paths
 
@@ -44,7 +50,7 @@ version 2 behavior unchanged.
 - `crates/agent-ui-render-core/src/spec/**`
 - `crates/agent-ui-render-core/src/render/**`
 - `crates/agent-ui-render-core/src/wire/compact/mod.rs`
-- `crates/agent-ui-render-core/src/wire/compact/views.rs`
+- Version 1 or version 2 normalization behavior
 - `crates/agent-ui-render-cli/**`
 - `renderer-vue/**`
 - `generated/**`
