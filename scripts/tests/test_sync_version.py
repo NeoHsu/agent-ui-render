@@ -19,8 +19,12 @@ class SyncVersionTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
-        self._write("crates/agent-ui-render-cli/Cargo.toml", '[package]\nversion = "0.6.1"\n')
-        self._write("crates/agent-ui-render-core/Cargo.toml", '[package]\nversion = "0.6.1"\n')
+        self._write(
+            "crates/agent-ui-render-cli/Cargo.toml", '[package]\nversion = "0.6.1"\n'
+        )
+        self._write(
+            "crates/agent-ui-render-core/Cargo.toml", '[package]\nversion = "0.6.1"\n'
+        )
         self._write(
             "Cargo.lock",
             """# generated

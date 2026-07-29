@@ -297,15 +297,10 @@ def self_test() -> None:
 
         shell = root / "agent-ui-render-installer.sh"
         shell.write_text(
-            "#!/usr/bin/env bash\n"
-            f"# {SKILL_COMPATIBILITY_REMINDER}\n"
-            "exit 0\n"
+            f"#!/usr/bin/env bash\n# {SKILL_COMPATIBILITY_REMINDER}\nexit 0\n"
         )
         powershell = root / "agent-ui-render-installer.ps1"
-        powershell.write_text(
-            f"# {SKILL_COMPATIBILITY_REMINDER}\n"
-            "exit 0\n"
-        )
+        powershell.write_text(f"# {SKILL_COMPATIBILITY_REMINDER}\nexit 0\n")
         smoke_installers([tar_path, shell, powershell])
     LOGGER.info("dist artifact smoke self-test OK")
 

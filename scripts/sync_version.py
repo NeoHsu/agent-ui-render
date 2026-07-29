@@ -25,7 +25,9 @@ def validate_version(value: str) -> str:
     return value
 
 
-def _replace_once(source: str, pattern: re.Pattern[str], replacement: str, label: str) -> str:
+def _replace_once(
+    source: str, pattern: re.Pattern[str], replacement: str, label: str
+) -> str:
     updated, count = pattern.subn(replacement, source, count=1)
     if count != 1:
         raise ValueError(f"expected exactly one {label}, found {count}")
@@ -41,15 +43,21 @@ def _package_version(path: Path) -> str:
 
 def collect_versions(root: Path) -> dict[str, str]:
     lock = root.joinpath("Cargo.lock").read_text()
-    manifest = json.loads(root.joinpath("skills/agent-ui-render/compatibility.json").read_text())
+    manifest = json.loads(
+        root.joinpath("skills/agent-ui-render/compatibility.json").read_text()
+    )
     release = root.joinpath("docs/release.md").read_text()
     release_match = DIST_PLAN_VERSION.search(release)
     if release_match is None:
         raise ValueError("docs/release.md has no dist plan tag")
 
     versions = {
-        "cli Cargo.toml": _package_version(root / "crates/agent-ui-render-cli/Cargo.toml"),
-        "core Cargo.toml": _package_version(root / "crates/agent-ui-render-core/Cargo.toml"),
+        "cli Cargo.toml": _package_version(
+            root / "crates/agent-ui-render-cli/Cargo.toml"
+        ),
+        "core Cargo.toml": _package_version(
+            root / "crates/agent-ui-render-core/Cargo.toml"
+        ),
         "CLI Cargo.lock": _lock_package_version(lock, "agent-ui-render"),
         "core Cargo.lock": _lock_package_version(lock, "agent-ui-render-core"),
         "Skill manifest": str(manifest["skillVersion"]),
@@ -67,7 +75,9 @@ def _lock_package_version(source: str, package: str) -> str:
     )
     matches = pattern.findall(source)
     if len(matches) != 1:
-        raise ValueError(f"expected one Cargo.lock package {package!r}, found {len(matches)}")
+        raise ValueError(
+            f"expected one Cargo.lock package {package!r}, found {len(matches)}"
+        )
     return matches[0]
 
 
@@ -135,13 +145,17 @@ def update_versions(root: Path, version: str, *, dry_run: bool = False) -> list[
         "release dist plan tag",
     )
 
-    changed = [path for path, content in replacements.items() if path.read_text() != content]
+    changed = [
+        path for path, content in replacements.items() if path.read_text() != content
+    ]
     if not dry_run:
         for path in changed:
             _atomic_write(path, replacements[path])
         checked = check_versions(root)
         if checked != version:
-            raise ValueError(f"post-update version check returned {checked}, expected {version}")
+            raise ValueError(
+                f"post-update version check returned {checked}, expected {version}"
+            )
     return changed
 
 
@@ -174,7 +188,9 @@ def main() -> int:
     root = Path(__file__).resolve().parent.parent
     try:
         if arguments.version:
-            changed = update_versions(root, arguments.version, dry_run=arguments.dry_run)
+            changed = update_versions(
+                root, arguments.version, dry_run=arguments.dry_run
+            )
             action = "Would update" if arguments.dry_run else "Updated"
             if changed:
                 print(f"{action} {len(changed)} version surface file(s):")
