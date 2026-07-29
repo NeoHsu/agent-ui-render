@@ -133,7 +133,7 @@ and interaction budgets.
 Plan cargo-dist locally without publishing or creating a tag:
 
 ```bash
-dist plan --tag v0.6.1
+dist plan --tag v0.6.2
 ```
 
 Review the planned artifact matrix. Do not pass publish/upload flags in this
