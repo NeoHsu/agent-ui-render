@@ -105,7 +105,7 @@ jobs:
         run: cargo llvm-cov --workspace --all-targets --locked --summary-only --fail-under-lines 80 --fail-under-functions 80
       - name: Install actionlint
         run: go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
-      - name: Check workflows, CLI docs, and payload examples
+      - name: Check workflows, CLI docs, payload examples, and Skill contract
         run: |
           ./scripts/check-workflows.sh
           ./scripts/check-cli-docs.sh

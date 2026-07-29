@@ -84,7 +84,7 @@ jobs:
         run: ./scripts/check-cli-docs.sh
       - name: Release binary smoke verification
         run: ./scripts/verify-release.sh
-      - name: Validate markdown payload examples against the CLI
+      - name: Validate payload examples and Skill contract summaries
         run: ./scripts/check-doc-examples.sh
 
   platform-test:

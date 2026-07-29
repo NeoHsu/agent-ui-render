@@ -2,21 +2,22 @@
 # Validate every complete compact payload example in skill and doc markdown
 # against the real CLI. A "complete payload" is a fenced ```json block whose
 # content is a JSON object containing a "version" key; tuple fragments and
-# non-payload JSON (for example config examples) are skipped. The CLI is the
-# source of truth; failing examples mean the markdown is stale.
+# non-payload JSON (for example config examples) are skipped. It then compares
+# Skill contract keys and enums with the bundled schemas. The CLI and schemas
+# are the source of truth; any failure means the markdown is stale.
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
 BIN=${AGENT_UI_RENDER_BIN:-}
 if [[ -z "$BIN" ]]; then
-  # Repository documentation must be checked against this checkout, not a
-  # potentially older globally installed release.
-  BIN="cargo run --quiet -p agent-ui-render --"
+	# Repository documentation must be checked against this checkout, not a
+	# potentially older globally installed release.
+	BIN="cargo run --quiet -p agent-ui-render --"
 fi
 
 FILES=(README.md docs/*.md skills/agent-ui-render/SKILL.md
-  skills/agent-ui-render/references/*.md)
+	skills/agent-ui-render/references/*.md)
 
 TMPDIR="$(mktemp -d)"
 trap 'rm -rf "$TMPDIR"' EXIT
@@ -44,20 +45,21 @@ failures=0
 checked=0
 shopt -s nullglob
 for block in "$TMPDIR"/*.json; do
-  src="$(cat "${block%.json}.src")"
-  first_char="$(tr -d '[:space:]' <"$block" | head -c 1)"
-  [[ "$first_char" == "{" ]] || continue
-  grep -q '"version"' "$block" || continue
-  checked=$((checked + 1))
-  if ! output=$($BIN validate --warnings-as-errors "$block" 2>&1); then
-    echo "FAIL: $src"
-    echo "$output"
-    failures=$((failures + 1))
-  fi
+	src="$(cat "${block%.json}.src")"
+	first_char="$(tr -d '[:space:]' <"$block" | head -c 1)"
+	[[ "$first_char" == "{" ]] || continue
+	grep -q '"version"' "$block" || continue
+	checked=$((checked + 1))
+	if ! output=$($BIN validate --warnings-as-errors "$block" 2>&1); then
+		echo "FAIL: $src"
+		echo "$output"
+		failures=$((failures + 1))
+	fi
 done
 
 if [[ $failures -ne 0 ]]; then
-  echo "$failures markdown payload example(s) failed validation."
-  exit 1
+	echo "$failures markdown payload example(s) failed validation."
+	exit 1
 fi
 echo "OK: $checked markdown payload example(s) validate cleanly."
+python3 scripts/check_skill_contract.py

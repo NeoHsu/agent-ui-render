@@ -30,7 +30,7 @@ make test           run renderer, Rust, and benchmark harness tests
 make coverage       enforce Rust and Vue coverage thresholds
 make audit          run Cargo and Bun dependency audits
 make docs-check     check docs/cli-reference.md against CLI --help output
-make examples-check validate markdown payload examples against the CLI
+make examples-check validate payload examples and Skill summaries against CLI schemas
 make workflow-check validate workflow syntax and immutable Action pins
 make check          run release-quality local checks
 make verify-release run release binary smoke verification

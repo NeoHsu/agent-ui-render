@@ -59,7 +59,7 @@ audit: ## Run Rust and renderer dependency advisory checks.
 docs-check: ## Check docs/cli-reference.md against the CLI --help output.
 	./scripts/check-cli-docs.sh
 
-examples-check: ## Validate markdown payload examples in docs/ and skills/ against the CLI.
+examples-check: ## Validate payload examples and Skill contract summaries against CLI schemas.
 	./scripts/check-doc-examples.sh
 
 workflow-check: ## Validate GitHub workflow syntax and immutable Action pins.

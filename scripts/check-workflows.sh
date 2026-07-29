@@ -60,5 +60,9 @@ if ! grep -Fq 'skill check --discover' dist-workspace.toml; then
 	echo "cargo-dist installers must remind users to discover stale Skill copies" >&2
 	exit 1
 fi
+if ! grep -Fq 'python3 scripts/check_skill_contract.py' scripts/check-doc-examples.sh; then
+	echo "documentation checks must compare Skill summaries with bundled schemas" >&2
+	exit 1
+fi
 
-echo "OK: workflow syntax, Action pins, release assets, generated assets, versions, and v3 delivery gates are valid."
+echo "OK: workflow syntax, Action pins, release assets, generated assets, versions, Skill contract, and v3 delivery gates are valid."
