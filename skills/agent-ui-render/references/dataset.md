@@ -139,6 +139,19 @@ Dictionary values normalize back to strings.
 }
 ```
 
+## Chart label shaping
+
+Chart dimensions are data, but the most precise source label is not always a
+legible axis label.
+
+- Keep chart labels concise, unique, and distinguishable at narrow widths.
+- When source labels are long, retain the original column and add a derived
+  source-faithful short label column, such as a stable code plus a brief name.
+  Point the chart at the short column and include the original column in an `r`
+  view so no source detail is lost.
+- Never destructively replace, ambiguously abbreviate, or drop the original
+  label merely to make a chart fit.
+
 ## View compatibility
 
 Use one shared dataset for multiple views:

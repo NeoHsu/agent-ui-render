@@ -252,9 +252,13 @@ c critical
    otherwise use `report-light`. Prefer `density: "compact"` for multi-view
    dashboards and `comfortable` for narrative reports.
 6. Select semantic view tuples such as `r`, `t`, `b`, `p`, `s`, or `d`.
-   Use `b` for grouped period/category bars and `t` when continuity or rate of
-   change is the primary message.
-7. Validate:
+   Use `b` for ordinary comparisons; advanced `bar` must express a requirement
+   that `b` cannot, not merely orientation, sorting, or direct labels.
+7. Apply `references/dataset.md`, `references/charts-v2.md`, and
+   `references/ui-input-v3.md` legibility rules: concise chart labels with full
+   records retained, full-width dense views, deliberate `half` pairs, sparse
+   `lb`, and non-redundant units.
+8. Validate:
 
    ```bash
    agent-ui-render validate --warnings-as-errors <input.json>
@@ -264,7 +268,7 @@ c critical
    compact JSON as many rounds as needed; never fall back to hand-written
    HTML/Vue/React.
 
-8. Render by default:
+9. Render by default:
 
    ```bash
    agent-ui-render render html <input.json> <output.html>
@@ -288,6 +292,8 @@ names, or `javascript:` URLs into payloads. Treat all strings as untrusted text.
 - Payload mode returns parseable JSON only; validation evidence was reported
   separately before the deliverable.
 - Data is shared through `d`; records are not duplicated across blocks.
+- Legibility defaults in the references passed, including desktop / 375px
+  inspection when browser automation was available.
 - Markdown narrative uses `md`; no raw HTML or UI code appears in payload.
 - For v3, every panel is safe for every recipient; inactive tabs do not hide
   embedded data, and `references/ui-input-v3.md` was read before authoring.

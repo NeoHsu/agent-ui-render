@@ -146,10 +146,13 @@ In v3, append this object only to an outermost view tuple:
 - `span`: `auto`, `half`, or `full`. `auto` delegates layout choice to the
   renderer; omitting `span` is equivalent and more compact.
 
-Do not put `info` or `span` on nested `layer` or `facet` child tuples. Tables and
-wide charts normally deserve `full`; use `half` for deliberate side-by-side
-comparisons. When `span` is omitted or `auto`, the renderer chooses a safe
-layout from the view shape.
+Do not put `info` or `span` on nested `layer` or `facet` child tuples. Treat
+`half` as an opt-in comparison layout: both adjacent views must remain readable
+at roughly half of the report width. Set `full` explicitly for long labels,
+more than about eight categories, tables wider than three projected columns,
+or any view that became cramped in preview. When `span` is omitted or `auto`,
+the renderer may split multiple non-trend charts; do not rely on that heuristic
+for dense data.
 
 ## Theme choice
 

@@ -90,6 +90,12 @@ Examples:
 Unknown options are validation errors. Not every option applies to every chart;
 use only options that express an actual requirement.
 
+`lb` adds direct quantitative mark labels. Use it only when the chart has few
+marks and the labels remain legible; dense charts should use tooltips plus an
+`r` view for exact values. For an ordinary categorical comparison, prefer the
+semantic `b` tuple instead of choosing advanced `bar` solely for `or`, `sort`,
+or `lb`.
+
 `zero` keeps or drops the zero baseline on quantitative scales. Set
 `{"zero": false}` on `candle`, `err`, `band`, and `range` charts whenever the
 values cluster far from zero — the default zero baseline squashes the marks

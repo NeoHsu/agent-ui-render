@@ -93,6 +93,11 @@ Example:
 "m": [["Latest Revenue", 150000, "cur", "USD"], ["Growth", 0.111, "pct"]]
 ```
 
+Include a unit when it adds information to the value. If the metric label
+already supplies the same noun, omit the repeated unit—for example,
+`["Active agents", 34664, "n"]` is clearer and less likely to wrap than adding
+`"agents"` again.
+
 The optional fifth entry is a period-over-period delta. Use `null` to skip the
 format or unit positions when only the delta matters. Normalization derives the
 direction (`up`, `down`, `flat`) from the sign and a display label such as
