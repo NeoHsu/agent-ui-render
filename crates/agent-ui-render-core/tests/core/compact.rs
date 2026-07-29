@@ -144,6 +144,34 @@ console.log(charts.length);
 }
 
 #[test]
+fn compact_v2_direct_labels_follow_the_quantitative_channel() -> Result<(), Box<dyn Error>> {
+    let payload = json!({
+        "version": 2,
+        "d": [[
+            "values",
+            [["category", "s"], ["group", "s"], ["value", "n"]],
+            [["Long category label", "A", 42]]
+        ]],
+        "v": [
+            ["bar", 0, 0, [2], {"or": "h", "lb": true}],
+            ["bar", 0, 0, [2], {"or": "v", "lb": true}],
+            ["heat", 0, 0, 1, 2, {"lb": true}]
+        ]
+    });
+
+    let normalized = normalize_report(&payload)?.input;
+    for view in &normalized.views {
+        let spec = view
+            .spec
+            .as_ref()
+            .ok_or_else(|| io::Error::other("labelled chart should have a Vega-Lite spec"))?;
+        assert_eq!(spec["layer"][1]["encoding"]["text"]["field"], "value");
+        assert_eq!(spec["layer"][1]["encoding"]["text"]["type"], "quantitative");
+    }
+    Ok(())
+}
+
+#[test]
 fn compact_v2_rejects_excluded_and_raw_vega_capabilities() {
     for code in ["image", "isotype", "map", "geoshape"] {
         let payload = json!({

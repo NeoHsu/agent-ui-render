@@ -13,8 +13,16 @@ pub(super) fn with_common_options(mut spec: Value, options: &Map<String, Value>)
             .cloned()
             .unwrap_or_else(|| json!({}));
         let mut label_encoding = encoding.clone();
-        if let Some(y) = encoding.get("y") {
-            label_encoding["text"] = y.clone();
+        let label_definition = ["y", "x", "color", "size"]
+            .into_iter()
+            .filter_map(|channel| encoding.get(channel))
+            .find_map(|definition| {
+                first_quantitative_field(definition)
+                    .map(|field| json!({"field": field, "type": "quantitative"}))
+            })
+            .or_else(|| encoding.get("y").cloned());
+        if let Some(definition) = label_definition {
+            label_encoding["text"] = definition;
         }
         if let Some(object) = spec.as_object_mut() {
             object.remove("mark");
