@@ -19,6 +19,7 @@ type CompactV3 = {
   version: 3;
   t?: string;
   s?: string;
+  dict?: Record<string, string[]>;
   d?: DatasetTuple[];             // global only
   a?: AlertTuple[];
   m?: MetricTuple[];
@@ -54,9 +55,11 @@ type PanelTuple = [
 ];
 ```
 
-Panels cannot contain `d`, `panels`, `theme`, `themeControl`, `density`, or
-`emphasis`. Put reusable data once under top-level `d`; all global and panel
-views reference those datasets and columns by zero-based indexes.
+Panel content accepts only `t`, `s`, `info`, `a`, `m`, `i`, `md`, `v`, and
+`as`. It cannot contain `version`, `dict`, `d`, `panels`, `theme`,
+`themeControl`, `density`, or `emphasis`. Put dictionaries and reusable data
+once at the top level; all global and panel views reference those datasets and
+columns by zero-based indexes.
 
 ## Complete example
 
@@ -65,6 +68,7 @@ views reference those datasets and columns by zero-based indexes.
   "version": 3,
   "t": "Synthetic Operations Review",
   "s": "Invented aggregate values for renderer demonstration.",
+  "dict": {"period": ["P1", "P2"]},
   "themeControl": {
     "light": "executive-clean",
     "dark": "technical-dark",
@@ -73,8 +77,8 @@ views reference those datasets and columns by zero-based indexes.
   "d": [
     [
       "synthetic_activity",
-      [["period", "s"], ["active", "n", "agents"], ["latency", "n", "ms"]],
-      [["P1", 42, 210], ["P2", 48, 185]]
+      [["period", "dict:period"], ["active", "n", "agents"], ["latency", "n", "ms"]],
+      [[0, 42, 210], [1, 48, 185]]
     ]
   ],
   "m": [["Latest active", 48, "n", "agents"]],
@@ -107,7 +111,7 @@ views reference those datasets and columns by zero-based indexes.
       "Latency",
       {
         "t": "Synthetic latency",
-        "v": [["ln", 0, 0, [2], {"t": "Latency trend", "span": "full"}]],
+        "v": [["ln", 0, 0, [2], {"t": "Latency trend", "span": "auto"}]],
         "as": ["Values are fixture-only."]
       }
     ]
@@ -139,17 +143,19 @@ In v3, append this object only to an outermost view tuple:
 
 - `t`: title override.
 - `info`: accessible methodology disclosure, using restricted Markdown.
-- `span`: `full` or `half`.
+- `span`: `auto`, `half`, or `full`. `auto` delegates layout choice to the
+  renderer; omitting `span` is equivalent and more compact.
 
 Do not put `info` or `span` on nested `layer` or `facet` child tuples. Tables and
 wide charts normally deserve `full`; use `half` for deliberate side-by-side
-comparisons. The renderer may choose a safe full-width default when no span is
-provided.
+comparisons. When `span` is omitted or `auto`, the renderer chooses a safe
+layout from the view shape.
 
 ## Theme choice
 
-Use either a fixed `theme` or `themeControl`, not both as competing intent.
-Choose `themeControl` only when the recipient needs a runtime light/dark toggle.
+A fixed `theme` and `themeControl` are mutually exclusive; the validator
+rejects a payload containing both. Choose `themeControl` only when the recipient
+needs a runtime light/dark toggle.
 A host-provided theme overrides payload control. Trusted config `themeTokens`
 cannot be combined with non-empty runtime `themeControl`.
 

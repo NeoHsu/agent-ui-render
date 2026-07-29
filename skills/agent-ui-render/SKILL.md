@@ -10,8 +10,10 @@ description: >-
   supersede hand-authored chart/dashboard UI: author compact JSON (`version: 1`
   semantic views; `version: 2` explicit governed charts; `version: 3` native
   multi-panel reports), validate it, and render with the zero-install CLI. Never
-  hand-write the UI. Do not use for arbitrary
-  frontend implementation, CSS/layout work, or renderer code.
+  hand-write the UI. Do not use for arbitrary frontend implementation,
+  CSS/layout work, renderer code, or requests that explicitly require plain
+  Markdown, CSV/TSV, terminal text, spreadsheet-only output, or Chinese
+  「純文字格式」 requests.
 compatibility: Requires `agent-ui-render` CLI 0.6.0 or newer for the full v1/v2/v3 contract. This skill ships `compatibility.json`; verify all installed copies with `agent-ui-render skill check <skill-dir> --discover`. CLI HTML/static rendering needs no Node/Bun/npm; consuming a Vue handoff requires normal Vue build tooling.
 ---
 
@@ -29,22 +31,25 @@ LLM compact input -> agent-ui-render validate -> normalize -> render HTML
 
 ## Precondition gate
 
-Before authoring anything, resolve `<skill-dir>` to the directory containing
-this `SKILL.md`, locate the CLI, and show the location, version, and compatibility
-checks' output:
+Before authoring anything, resolve `<skill-dir>` to this Skill's directory.
+Run its resolver, which builds and prefers the current checkout over an older
+PATH installation, then show the selected location, version, and compatibility:
 
 ```bash
-command -v agent-ui-render \
-  || ls ./target/release/agent-ui-render 2>/dev/null
-agent-ui-render --version
-agent-ui-render --warnings-as-errors skill check <skill-dir> --discover
+set -euo pipefail
+SKILL_DIR="<skill-dir>"
+AUIR_BIN="$("$SKILL_DIR/scripts/resolve-cli.sh")"
+printf 'agent-ui-render CLI: %s\n' "${AUIR_BIN:-NOT FOUND}"
+if [[ -n "$AUIR_BIN" ]]; then
+  "$AUIR_BIN" --version
+  "$AUIR_BIN" --warnings-as-errors skill check "$SKILL_DIR" --discover
+fi
 ```
 
-On Windows the binary name is `agent-ui-render.exe`.
+On Windows the binary name is `agent-ui-render.exe`; apply the same
+checkout-first precedence. Use the printed path for every later command and do
+not switch binaries during the task.
 
-- Found on PATH: use `agent-ui-render` as written below.
-- Only the repo binary exists: substitute the repo binary path printed above
-  (or `cargo run --release -p agent-ui-render --`) for every command.
 - `skill check` succeeds for this Skill and every discovered copy: continue.
 - `skill check` reports a missing/invalid manifest, an older skill, or an older
   CLI: stop, label the result `[INCOMPATIBLE TOOLCHAIN]`, quote the diagnostic,
@@ -55,9 +60,9 @@ On Windows the binary name is `agent-ui-render.exe`.
   failure is `[INCOMPATIBLE TOOLCHAIN]`.
 
   ```bash
-  agent-ui-render schema print compact >/dev/null
-  agent-ui-render schema print compact-v2 >/dev/null
-  agent-ui-render schema print compact-v3 >/dev/null
+  "$AUIR_BIN" schema print compact >/dev/null
+  "$AUIR_BIN" schema print compact-v2 >/dev/null
+  "$AUIR_BIN" schema print compact-v3 >/dev/null
   ```
 
 - Neither CLI path exists: still author compact JSON, label the deliverable
@@ -96,9 +101,10 @@ The tables in this file are a quick reference only. Full semantics live in:
 
 - **Payload mode:** only when the user explicitly asks for JSON, a payload,
   schema output, or an API contract, return valid compact JSON with no Markdown
-  fences. Payload mode still requires `agent-ui-render validate <input.json>`
-  to exit 0 before returning; quote the validation output as evidence (or the
-  `[UNVALIDATED]` label when the binary is unavailable).
+  fences. First show the `agent-ui-render validate <input.json>` result in a
+  separate tool/status message; then return only the JSON deliverable, without
+  appending validation prose. When the binary is unavailable, show
+  `[UNVALIDATED]` before the final JSON instead.
 
 - **Static fallback mode:** for a no-JS HTML artifact, run:
 
@@ -150,8 +156,8 @@ type CompactReport = {
 };
 ```
 
-Every payload key maps to one renderable component; blocks render in this
-fixed order and absent keys are omitted entirely:
+Every renderable content key below maps to a governed component; those blocks
+render in this fixed order, and absent content keys are omitted entirely:
 
 | Key | Rendered component |
 | --- | --- |
@@ -279,7 +285,8 @@ names, or `javascript:` URLs into payloads. Treat all strings as untrusted text.
 - `agent-ui-render validate --warnings-as-errors` passed, or the deliverable is
   explicitly labeled `[UNVALIDATED]` because no binary was available.
 - Default preview mode returns the generated `.html` path.
-- Payload mode returns parseable JSON only, with validation evidence quoted.
+- Payload mode returns parseable JSON only; validation evidence was reported
+  separately before the deliverable.
 - Data is shared through `d`; records are not duplicated across blocks.
 - Markdown narrative uses `md`; no raw HTML or UI code appears in payload.
 - For v3, every panel is safe for every recipient; inactive tabs do not hide
