@@ -51,7 +51,9 @@ jobs:
           bun run build
           bun audit
       - name: Ensure generated renderer assets are committed
-        run: git diff --exit-code generated/ renderer-vue/src/
+        run: ./scripts/check-generated.sh
+      - name: Verify release-coupled versions agree
+        run: python3 scripts/sync_version.py --check
       - name: Enforce renderer performance budgets
         run: bun scripts/check-performance-budgets.ts
       - name: Self-test release artifact smoke checks
@@ -62,8 +64,10 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
-      - name: Test benchmark publication tooling
-        run: python3 -m unittest discover -s benchmarks/token-ab -p 'test_*.py'
+      - name: Test repository Python tooling
+        run: |
+          python3 -m unittest discover -s benchmarks/token-ab -p 'test_*.py'
+          python3 -m unittest discover -s scripts/tests -p 'test_*.py'
       - name: Install cargo-llvm-cov
         run: cargo install cargo-llvm-cov --version 0.8.7 --locked
       - name: Enforce Rust coverage thresholds

@@ -26,6 +26,11 @@ const assetBudgets: AssetBudget[] = [
 	},
 ];
 
+const minimumHeadroomPercent = percentageFromEnvironment(
+	"RENDERER_MIN_HEADROOM_PERCENT",
+	8,
+);
+
 function budgetFromEnvironment(name: string, fallback: number): number {
 	const value = process.env[name];
 	if (value === undefined) return fallback;
@@ -36,6 +41,22 @@ function budgetFromEnvironment(name: string, fallback: number): number {
 		);
 	}
 	return parsed;
+}
+
+function percentageFromEnvironment(name: string, fallback: number): number {
+	const value = process.env[name];
+	if (value === undefined) return fallback;
+	const parsed = Number(value);
+	if (!Number.isFinite(parsed) || parsed < 0 || parsed >= 100) {
+		throw new Error(
+			`${name} must be a number from 0 (inclusive) to 100 (exclusive), got ${JSON.stringify(value)}`,
+		);
+	}
+	return parsed;
+}
+
+function headroomPercent(actual: number, budget: number): number {
+	return ((budget - actual) / budget) * 100;
 }
 
 async function checkAsset(budget: AssetBudget): Promise<string> {
@@ -59,12 +80,24 @@ async function checkAsset(budget: AssetBudget): Promise<string> {
 	if (gzipBytes > gzipBudget) {
 		failures.push(`gzip ${gzipBytes} bytes exceeds ${gzipBudget}`);
 	}
+	const rawHeadroom = headroomPercent(rawBytes, rawBudget);
+	const gzipHeadroom = headroomPercent(gzipBytes, gzipBudget);
+	if (rawHeadroom < minimumHeadroomPercent) {
+		failures.push(
+			`raw headroom ${rawHeadroom.toFixed(2)}% is below ${minimumHeadroomPercent}%`,
+		);
+	}
+	if (gzipHeadroom < minimumHeadroomPercent) {
+		failures.push(
+			`gzip headroom ${gzipHeadroom.toFixed(2)}% is below ${minimumHeadroomPercent}%`,
+		);
+	}
 	if (failures.length > 0) {
 		throw new Error(
 			`${budget.fileName} performance budget failed: ${failures.join("; ")}`,
 		);
 	}
-	return `${budget.fileName} budget OK: raw ${rawBytes}/${rawBudget} bytes, gzip ${gzipBytes}/${gzipBudget} bytes`;
+	return `${budget.fileName} budget OK: raw ${rawBytes}/${rawBudget} bytes (${rawHeadroom.toFixed(1)}% headroom), gzip ${gzipBytes}/${gzipBudget} bytes (${gzipHeadroom.toFixed(1)}% headroom)`;
 }
 
 const results = await Promise.all(assetBudgets.map(checkAsset));

@@ -22,6 +22,7 @@ by `make check` and CI, fails when a command or global flag documented by
 | render static-html | no-JS HTML fallback                     |
 | render vue         | Vue wrapper plus handoff source bundle  |
 | schema print       | JSON Schema document                    |
+| skill check        | Skill/CLI compatibility report          |
 | completion         | shell completion script                 |
 +--------------------+-----------------------------------------+
 ```
@@ -45,7 +46,8 @@ Payloads cannot set those values.
 agent-ui-render validate input.json
 ```
 
-Validates compact version 1 semantic input or compact version 2 governed chart input.
+Validates compact version 1 semantic input, version 2 governed chart input,
+or version 3 native multi-panel input.
 
 Machine-readable output:
 
@@ -125,6 +127,31 @@ An unmanaged `agent-ui-renderer` path is preserved unless `--force` is explicit.
 +-----------------------+----------------------------------+
 ```
 
+## `skill check`
+
+```bash
+agent-ui-render skill check /path/to/agent-ui-render
+agent-ui-render skill check --discover
+agent-ui-render --output json skill check --discover
+agent-ui-render --warnings-as-errors skill check /path/to/agent-ui-render --discover
+```
+
+Reads `SKILL.md` and the bounded, non-executable `compatibility.json` manifest
+from the supplied Skill directory. With `--discover`, it also checks
+`AGENT_UI_RENDER_SKILL_DIR`, bounded current-directory ancestors, and common
+user-level agent Skill paths without recursively scanning the home directory.
+The report deduplicates symlinks and compares semantic versions, required
+compact input versions, and bundled schema capabilities with the running CLI.
+
+- Exit `0`: compatible. A newer CLI may still emit `status: skill-outdated` as
+  a warning so the Skill can be reinstalled before agents miss new features.
+- Exit `1`: incompatible, malformed, missing manifest, or no discovered Skill.
+- Exit `3`: otherwise-compatible warning promoted by `--warnings-as-errors`.
+
+Use `--warnings-as-errors` in agent preconditions and CI so an outdated Skill is
+blocking rather than silently accepted. The check is fully offline and does not
+query GitHub for a newer release.
+
 ## `schema print`
 
 ```bash
@@ -138,6 +165,7 @@ agent-ui-render schema print spec
 agent-ui-render schema print spec-v2
 agent-ui-render schema print spec-v3
 agent-ui-render schema print config
+agent-ui-render schema print skill-compatibility
 ```
 
 ## `completion`

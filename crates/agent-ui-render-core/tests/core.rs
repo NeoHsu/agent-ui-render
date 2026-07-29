@@ -48,6 +48,10 @@ const SPEC_V2_SCHEMA: &str = include_str!("../../../schemas/v2/spec.schema.json"
 const COMPACT_V3_SCHEMA: &str = include_str!("../../../schemas/v3/compact.schema.json");
 const NORMALIZED_V3_SCHEMA: &str = include_str!("../../../schemas/v3/normalized.schema.json");
 const SPEC_V3_SCHEMA: &str = include_str!("../../../schemas/v3/spec.schema.json");
+const SKILL_COMPATIBILITY_SCHEMA: &str =
+    include_str!("../../../schemas/skill-compatibility.schema.json");
+const SKILL_COMPATIBILITY_MANIFEST: &str =
+    include_str!("../../../skills/agent-ui-render/compatibility.json");
 const V2_SHOWCASE: &str = include_str!("../../../examples/v2-chart-showcase.input.json");
 const MARKDOWN_SECURITY_CASES: &str = include_str!("../../../fixtures/markdown-security.json");
 

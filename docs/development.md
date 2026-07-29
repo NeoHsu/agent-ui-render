@@ -16,8 +16,10 @@ make dev
 Stable task entry points:
 
 ```text
-make setup          install renderer dependencies
+make setup          recreate renderer dependencies from the frozen lockfile
 make generate       build full/lite renderer JS plus shared CSS
+make generated-check reject generated assets that differ from the index
+make version-check  verify all release-coupled versions agree
 make performance-check enforce full and lite renderer budgets
 make dist-smoke-check self-test archive and installer verification
 make dev            build assets and run CLI help from source
@@ -57,7 +59,9 @@ override it for controlled calibration with `INTERACTION_STARTUP_BUDGET_MS`.
 bundle to 125,000 raw and 45,000 gzip bytes. Controlled experiments may override
 `RENDERER_JS_RAW_BUDGET_BYTES`, `RENDERER_JS_GZIP_BUDGET_BYTES`,
 `RENDERER_LITE_JS_RAW_BUDGET_BYTES`, or
-`RENDERER_LITE_JS_GZIP_BUDGET_BYTES`. Review any increase with its measured delta;
+`RENDERER_LITE_JS_GZIP_BUDGET_BYTES`. Every asset must also retain at least 8%
+raw and gzip headroom; controlled calibration may override this with
+`RENDERER_MIN_HEADROOM_PERCENT`. Review any increase with its measured delta;
 v1 output must not regress to embedding Vega.
 
 ## Documentation diagram style
@@ -164,8 +168,8 @@ USER RUNTIME                                      +------------------------+
               |
               v
 +-----------------------------+
-| make generate               |
-| rebuild generated assets    |
+| make generated-check        |
+| rebuild + reject drift      |
 +-------------+---------------+
               |
               v
@@ -263,8 +267,8 @@ work complete.
 | Docs only                 | Inspect Markdown and diagrams            |
 | Payload/example           | validate plus one render command         |
 | Rust only                 | cargo test --workspace                   |
-| Vue renderer              | make generate, lint, test, and coverage  |
-| Rust MSRV                 | make msrv                               |
+| Vue renderer              | generated-check, lint, test, coverage    |
+| Rust MSRV                 | make msrv                                |
 | Contract/security/release | make check                               |
 +---------------------------+------------------------------------------+
 ```

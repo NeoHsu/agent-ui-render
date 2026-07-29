@@ -19,6 +19,9 @@ from pathlib import Path, PurePosixPath
 
 LOGGER = logging.getLogger("dist-artifact-smoke")
 ARCHIVE_SUFFIXES = (".tar.gz", ".tar.xz", ".zip")
+SKILL_COMPATIBILITY_REMINDER = (
+    "agent-ui-render --warnings-as-errors skill check --discover"
+)
 TARGETS = (
     "aarch64-apple-darwin",
     "aarch64-unknown-linux-gnu",
@@ -241,6 +244,10 @@ def smoke_installers(paths: list[Path], require_powershell: bool = False) -> Non
             raise ArtifactError(
                 f"shell installer does not identify the package: {path}"
             )
+        if SKILL_COMPATIBILITY_REMINDER not in source:
+            raise ArtifactError(
+                f"shell installer omits the Skill compatibility reminder: {path}"
+            )
         subprocess.run(["bash", "-n", str(path)], check=True, timeout=30)
         LOGGER.info("shell installer syntax OK: %s", path)
     for path in powershell_installers:
@@ -248,6 +255,10 @@ def smoke_installers(paths: list[Path], require_powershell: bool = False) -> Non
         if "agent-ui-render" not in source:
             raise ArtifactError(
                 f"PowerShell installer does not identify the package: {path}"
+            )
+        if SKILL_COMPATIBILITY_REMINDER not in source:
+            raise ArtifactError(
+                f"PowerShell installer omits the Skill compatibility reminder: {path}"
             )
         parse_powershell(path, require_powershell)
         LOGGER.info("PowerShell installer syntax OK: %s", path)
@@ -285,9 +296,16 @@ def self_test() -> None:
             raise ArtifactError("unsafe archive path should have been rejected")
 
         shell = root / "agent-ui-render-installer.sh"
-        shell.write_text("#!/usr/bin/env bash\n# agent-ui-render\nexit 0\n")
+        shell.write_text(
+            "#!/usr/bin/env bash\n"
+            f"# {SKILL_COMPATIBILITY_REMINDER}\n"
+            "exit 0\n"
+        )
         powershell = root / "agent-ui-render-installer.ps1"
-        powershell.write_text("# agent-ui-render\nexit 0\n")
+        powershell.write_text(
+            f"# {SKILL_COMPATIBILITY_REMINDER}\n"
+            "exit 0\n"
+        )
         smoke_installers([tar_path, shell, powershell])
     LOGGER.info("dist artifact smoke self-test OK")
 

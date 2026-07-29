@@ -25,6 +25,37 @@ fail.
 +----------------+  +----------------+  +----------------+  +---------------+
 ```
 
+## Skill and CLI compatibility failures
+
+Symptoms:
+
+- `skill check` reports `manifest-missing`, `skill-outdated`,
+  `cli-update-recommended`, or `incompatible`.
+- The Skill documents v3 but `schema print compact-v3` is unavailable.
+- A newer CLI works, but the agent never selects a newly released contract.
+
+Actions:
+
+```bash
+agent-ui-render --version
+agent-ui-render --warnings-as-errors skill check --discover
+```
+
+- No discovered Skill: pass its directory explicitly or set
+  `AGENT_UI_RENDER_SKILL_DIR` (multiple paths use the platform path separator).
+- Missing `compatibility.json`: reinstall the Skill from the same release as the
+  CLI; the installed copy predates machine-readable pairing.
+- `skill-outdated`: reinstall the Skill matching the running CLI. Without
+  `--warnings-as-errors` this is a visible warning with exit `0` because older
+  payload contracts remain compatible.
+- Older/incompatible CLI: upgrade the CLI or deliberately install the older
+  matching Skill; do not silently omit requested v3 behavior.
+- Published CLI `0.6.0` predates `skill check`. Its bounded fallback is to run
+  `schema print compact`, `compact-v2`, and `compact-v3`; all must succeed.
+
+The check is offline. If both artifacts are equally old, consult the GitHub
+release page separately to learn whether an update exists.
+
 ## Validation failures
 
 ### Invalid JSON
@@ -184,16 +215,25 @@ cargo install cargo-llvm-cov --version 0.8.7 --locked
 
 Symptoms:
 
-- CI fails on `git diff --exit-code generated/ renderer-vue/src/`.
+- `scripts/check-generated.sh` reports that a frozen build changed a committed
+  renderer asset.
+- Bundle size or transformed-module count differs between worktrees using the
+  same lockfile.
 
 Actions:
 
 ```bash
+make setup
 make generate
-git diff -- generated/ renderer-vue/src/
+git diff -- generated/
+git add generated/
+make generated-check
 ```
 
-Commit source and generated asset changes together.
+`make setup` removes `renderer-vue/node_modules` before the frozen install. This
+is intentional: package managers may leave obsolete nested dependencies that a
+non-pruning install does not remove, causing duplicate modules in a bundle.
+Review the generated diff, then commit source and generated assets together.
 
 ### Version 3 browser smoke fails
 

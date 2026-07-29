@@ -46,6 +46,19 @@ for workflow in .github/workflows/ci.yml "$RELEASE_WORKFLOW"; do
 		echo "$workflow must verify committed v3 screenshot markers and dimensions" >&2
 		exit 1
 	fi
+	if ! grep -Fq './scripts/check-generated.sh' "$workflow"; then
+		echo "$workflow must reject generated renderer drift after a frozen build" >&2
+		exit 1
+	fi
+	if ! grep -Fq 'python3 scripts/sync_version.py --check' "$workflow"; then
+		echo "$workflow must verify release-coupled version surfaces" >&2
+		exit 1
+	fi
 done
 
-echo "OK: workflow syntax, Action pins, release assets, and v3 delivery gates are valid."
+if ! grep -Fq 'skill check --discover' dist-workspace.toml; then
+	echo "cargo-dist installers must remind users to discover stale Skill copies" >&2
+	exit 1
+fi
+
+echo "OK: workflow syntax, Action pins, release assets, generated assets, versions, and v3 delivery gates are valid."

@@ -1,0 +1,11 @@
+{
+  "schema": "agent-ui-render.skill-compatibility",
+  "version": 1,
+  "skillVersion": "0.6.1",
+  "cli": {
+    "minimumVersion": "0.6.0",
+    "recommendedVersion": "0.6.1"
+  },
+  "inputVersions": [1, 2, 3],
+  "requiredSchemas": ["compact", "compact-v2", "compact-v3"]
+}

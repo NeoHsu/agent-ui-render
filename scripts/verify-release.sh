@@ -8,6 +8,9 @@ BIN="$ROOT/target/release/agent-ui-render"
 TMPDIR="$(mktemp -d)"
 trap 'rm -rf "$TMPDIR"' EXIT
 
+python3 scripts/sync_version.py --check
+./scripts/check-generated.sh
+
 assert_not_contains() {
 	local pattern="$1"
 	local file="$2"
@@ -33,7 +36,9 @@ if [[ "${GITHUB_REF_TYPE:-}" == "tag" && "${GITHUB_REF_NAME:-}" != "v$EXPECTED_V
 	exit 1
 fi
 
-for schema in compact compact-v2 compact-v3 normalized normalized-v2 normalized-v3 spec spec-v2 spec-v3 config; do
+"$BIN" --warnings-as-errors skill check skills/agent-ui-render
+
+for schema in compact compact-v2 compact-v3 normalized normalized-v2 normalized-v3 spec spec-v2 spec-v3 config skill-compatibility; do
 	"$BIN" schema print "$schema" >"$TMPDIR/$schema.schema.json"
 	python3 -m json.tool "$TMPDIR/$schema.schema.json" >/dev/null
 done

@@ -44,10 +44,27 @@ payloads. It assumes `agent-ui-render` is already installed or available through
              +--------------------------+
 ```
 
+## Skill and CLI compatibility
+
+Before authoring, verify the Skill directory against the running CLI:
+
+```bash
+agent-ui-render --warnings-as-errors skill check --discover
+```
+
+The check is local and deterministic. It blocks an older CLI, a missing or
+invalid Skill manifest, unsupported input/schema capabilities, and—because
+warnings are promoted—an older Skill paired with a newer CLI. Install both from
+the same release when it fails. It does not contact GitHub, so it cannot detect
+that two mutually compatible but equally old installations have a newer release
+available. Discovery checks bounded project ancestors and common user-level
+agent paths; set `AGENT_UI_RENDER_SKILL_DIR` for a custom installation.
+
 ## Authoring rules for agents
 
-The authoring contract's home is `skills/agent-ui-render/` (SKILL.md plus its
-references). Read it before producing non-trivial payloads:
+The authoring contract's home is `skills/agent-ui-render/` (`SKILL.md`,
+`compatibility.json`, and references). Read it before producing non-trivial
+payloads:
 
 - `skills/agent-ui-render/references/ui-input.md` — full payload contract.
 - `skills/agent-ui-render/references/dataset.md` — dataset and column rules.
@@ -153,6 +170,7 @@ agent-ui-render schema print spec
 agent-ui-render schema print spec-v2
 agent-ui-render schema print spec-v3
 agent-ui-render schema print config
+agent-ui-render schema print skill-compatibility
 ```
 
 ## Advanced charts

@@ -215,7 +215,27 @@ npx skills add . --skill agent-ui-render --copy
 ```
 
 The CLI install gives agents a renderer; the skill install gives agents the
-payload contract and safety rules.
+payload contract and safety rules. Keep them from the same release and verify
+the installed pair using the Skill directory reported by the installer:
+
+```bash
+agent-ui-render --warnings-as-errors skill check --discover
+```
+
+For a local checkout, the equivalent check is:
+
+```bash
+agent-ui-render --warnings-as-errors skill check skills/agent-ui-render --discover
+```
+
+The machine-readable `skills/agent-ui-render/compatibility.json` records the
+Skill version, minimum/recommended CLI versions, input versions, and required
+schemas. A missing manifest identifies a legacy Skill; a newer CLI reports an
+older Skill before its capabilities are silently missed. This is an offline
+pairing check, not a network update check: two equally old installations cannot
+know that a newer GitHub release exists. Discovery is bounded to explicit,
+`AGENT_UI_RENDER_SKILL_DIR`, project, and common user-level Skill paths; it never
+recursively scans the home directory.
 
 ## Quick render
 
@@ -307,7 +327,9 @@ agent-ui-render plan <input.json> [output.json]
 agent-ui-render render html <input.json> <output.html>
 agent-ui-render render static-html <input.json> <output.html>
 agent-ui-render render vue <input.json> <output.vue>
-agent-ui-render schema print <compact|compact-v2|compact-v3|normalized|normalized-v2|normalized-v3|spec|spec-v2|spec-v3|config>
+agent-ui-render skill check [<skill-dir>] [--discover]
+agent-ui-render schema print \
+  <compact|compact-v2|compact-v3|normalized|normalized-v2|normalized-v3|spec|spec-v2|spec-v3|config|skill-compatibility>
 agent-ui-render completion <shell>
 ```
 
@@ -362,8 +384,10 @@ validated as safe CSS color literals before render output is written.
 ## Development from source
 
 ```bash
-make setup      # install renderer dependencies
+make setup      # recreate renderer dependencies from the frozen lockfile
 make generate   # build full/lite renderer JS plus shared CSS
+make generated-check # reject generated asset drift from the index
+make version-check   # verify release-coupled versions agree
 make test       # run renderer and Rust tests
 make coverage   # enforce Rust and Vue coverage thresholds
 make msrv       # check all Rust targets with Rust 1.91

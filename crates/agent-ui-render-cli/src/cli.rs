@@ -58,6 +58,8 @@ pub enum Command {
     Render(RenderCommand),
     /// Print bundled JSON Schemas
     Schema(SchemaCommand),
+    /// Check an installed agent skill against this CLI
+    Skill(SkillCommand),
     /// Generate shell completions
     Completion { shell: Shell },
 }
@@ -138,4 +140,24 @@ pub enum SchemaName {
     SpecV2,
     SpecV3,
     Config,
+    SkillCompatibility,
+}
+
+#[derive(Debug, Args)]
+pub struct SkillCommand {
+    #[command(subcommand)]
+    pub action: SkillAction,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum SkillAction {
+    /// Compare a skill compatibility manifest with this CLI
+    Check {
+        /// Directory containing SKILL.md and compatibility.json
+        #[arg(required_unless_present = "discover")]
+        skill_dir: Option<PathBuf>,
+        /// Check bounded project and user-level Skill installation paths
+        #[arg(long)]
+        discover: bool,
+    },
 }

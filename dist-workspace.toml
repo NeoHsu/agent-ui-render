@@ -16,6 +16,7 @@ packages = ["agent-ui-render"]
 hosting = "github"
 pr-run-mode = "upload"
 install-path = "CARGO_HOME"
+install-success-msg = "agent-ui-render installed. Verify agent Skill compatibility with: agent-ui-render --warnings-as-errors skill check --discover"
 github-attestations = true
 # Release CI adds project-specific Vue, MSRV, audit, browser, and docs gates.
 allow-dirty = ["ci"]

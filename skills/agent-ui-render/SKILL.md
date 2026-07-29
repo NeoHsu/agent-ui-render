@@ -12,7 +12,7 @@ description: >-
   multi-panel reports), validate it, and render with the zero-install CLI. Never
   hand-write the UI. Do not use for arbitrary
   frontend implementation, CSS/layout work, or renderer code.
-compatibility: Requires the `agent-ui-render` binary (on PATH, or built at `target/release/` in this repo). CLI HTML/static rendering needs no Node/Bun/npm; consuming a Vue handoff requires normal Vue build tooling.
+compatibility: Requires `agent-ui-render` CLI 0.6.0 or newer for the full v1/v2/v3 contract. This skill ships `compatibility.json`; verify all installed copies with `agent-ui-render skill check <skill-dir> --discover`. CLI HTML/static rendering needs no Node/Bun/npm; consuming a Vue handoff requires normal Vue build tooling.
 ---
 
 # Agent UI Render
@@ -29,19 +29,38 @@ LLM compact input -> agent-ui-render validate -> normalize -> render HTML
 
 ## Precondition gate
 
-Before authoring anything, locate the CLI and show the check's output:
+Before authoring anything, resolve `<skill-dir>` to the directory containing
+this `SKILL.md`, locate the CLI, and show the location, version, and compatibility
+checks' output:
 
 ```bash
 command -v agent-ui-render \
   || ls ./target/release/agent-ui-render 2>/dev/null
+agent-ui-render --version
+agent-ui-render --warnings-as-errors skill check <skill-dir> --discover
 ```
 
 On Windows the binary name is `agent-ui-render.exe`.
 
 - Found on PATH: use `agent-ui-render` as written below.
 - Only the repo binary exists: substitute the repo binary path printed above
-  (or `cargo run --release -p agent-ui-render --`).
-- Neither exists: still author compact JSON, label the deliverable
+  (or `cargo run --release -p agent-ui-render --`) for every command.
+- `skill check` succeeds for this Skill and every discovered copy: continue.
+- `skill check` reports a missing/invalid manifest, an older skill, or an older
+  CLI: stop, label the result `[INCOMPATIBLE TOOLCHAIN]`, quote the diagnostic,
+  and tell the user to install the Skill and CLI from the same release. Do not
+  silently drop v3 or another requested feature.
+- Only when CLI `0.6.0` says that `skill` is an unknown command, use the legacy
+  compatibility fallback below. All three schema commands must succeed; any
+  failure is `[INCOMPATIBLE TOOLCHAIN]`.
+
+  ```bash
+  agent-ui-render schema print compact >/dev/null
+  agent-ui-render schema print compact-v2 >/dev/null
+  agent-ui-render schema print compact-v3 >/dev/null
+  ```
+
+- Neither CLI path exists: still author compact JSON, label the deliverable
   `[UNVALIDATED]`, tell the user to build it with
   `cargo build --release -p agent-ui-render`, and never fall back to
   hand-written HTML/Vue/React output.
@@ -60,9 +79,9 @@ The tables in this file are a quick reference only. Full semantics live in:
   chart tuples and layouts. Read both before authoring any `version: 2` payload.
 - `references/ui-input-v3.md` — native panels, methodology metadata, runtime
   themes, and hidden-data caveats. Read it only when authoring `version: 3`.
-- When unsure of the exact compact shape, run
-  `agent-ui-render schema print compact` — its output always matches the
-  installed binary and overrides any doc drift.
+- When unsure of the exact compact shape, print the matching schema
+  (`compact`, `compact-v2`, or `compact-v3`) from the compatible installed CLI;
+  its output overrides any doc drift.
 
 ## Output modes
 
@@ -254,6 +273,9 @@ names, or `javascript:` URLs into payloads. Treat all strings as untrusted text.
 
 ## Self-check before final
 
+- `agent-ui-render --warnings-as-errors skill check <skill-dir> --discover`
+  passed, or the documented CLI `0.6.0` schema fallback passed; no compatibility
+  failure was ignored.
 - `agent-ui-render validate --warnings-as-errors` passed, or the deliverable is
   explicitly labeled `[UNVALIDATED]` because no binary was available.
 - Default preview mode returns the generated `.html` path.

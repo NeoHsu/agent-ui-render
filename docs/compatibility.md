@@ -39,6 +39,30 @@ Normalized reports (`schema: "ui.input.normalized"`) and UI specs
 (`schema: "ui.spec"`) are runtime/tooling artifacts, not the LLM authoring
 contract.
 
+## Skill and CLI pairing
+
+CLI semver, Skill semver, and compact input `version` are separate values. The
+Skill and CLI do not need the same number as a payload, but the CLI must support
+every input/schema capability that the Skill may author. Release artifacts keep
+the Skill's recommended CLI version equal to the package version.
+
+`skills/agent-ui-render/compatibility.json` is the machine-readable source for
+the Skill version, minimum/recommended CLI range, input versions, and required
+schema names. Verify a pair offline with:
+
+```bash
+agent-ui-render --warnings-as-errors skill check skills/agent-ui-render --discover
+```
+
+A missing manifest fails closed as a legacy or incomplete Skill. A CLI newer
+than the Skill is compatible by default but reports `skill-outdated`; agents and
+CI use `--warnings-as-errors` so missing newer capabilities cannot pass
+silently. A Skill requiring a newer CLI is incompatible. `--discover` checks
+only explicit, environment-provided, bounded project-ancestor, and common
+user-level paths; it does not recursively scan user files. The checker performs
+no network update lookup, so two equally old but mutually compatible artifacts
+cannot discover a newer release.
+
 ## Versioning rules
 
 - Additive changes that old renderers can safely ignore may stay in version 1
@@ -117,6 +141,7 @@ A contract change is not releasable until all of these agree:
 7. Vue types/components when visual behavior changes.
 8. Browser navigation, theme, accessibility, resource-lifecycle, static-panel,
    and legacy regression gates when panel behavior changes.
+9. `compatibility.json`, the CLI package version, and `skill check` release gate.
 
 ## Version 3 compatibility boundary
 

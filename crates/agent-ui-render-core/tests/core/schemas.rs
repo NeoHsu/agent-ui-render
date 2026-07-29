@@ -1,6 +1,19 @@
 use super::*;
 
 #[test]
+fn skill_compatibility_manifest_matches_schema_and_package_version() -> Result<(), Box<dyn Error>> {
+    let validator = schema_validator(SKILL_COMPATIBILITY_SCHEMA)?;
+    let manifest: Value = serde_json::from_str(SKILL_COMPATIBILITY_MANIFEST)?;
+    assert_schema_valid(&validator, "skill compatibility manifest", &manifest);
+    assert_eq!(manifest["skillVersion"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(
+        manifest["cli"]["recommendedVersion"],
+        env!("CARGO_PKG_VERSION")
+    );
+    Ok(())
+}
+
+#[test]
 fn examples_pass_rust_validator_json_schemas_plan_and_render() -> Result<(), Box<dyn Error>> {
     let compact_validator = schema_validator(COMPACT_SCHEMA)?;
     let normalized_validator = schema_validator(NORMALIZED_SCHEMA)?;

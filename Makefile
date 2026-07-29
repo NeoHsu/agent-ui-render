@@ -1,19 +1,26 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev generate performance-check dist-smoke-check screenshot-check typecheck msrv lint test coverage audit docs-check examples-check workflow-check check verify-release visual-smoke showcase-screenshots v3-showcase-screenshots interaction-smoke clean
+.PHONY: help setup dev generate generated-check version-check performance-check dist-smoke-check screenshot-check typecheck msrv lint test coverage audit docs-check examples-check workflow-check check verify-release visual-smoke showcase-screenshots v3-showcase-screenshots interaction-smoke clean
 
 help: ## Show available project commands.
 	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z0-9_-]+:.*##/ {printf "%-16s %s\n", $$1, $$2}' Makefile
 
-setup: ## Install development dependencies for the Vue renderer.
+setup: ## Recreate development dependencies from the frozen Vue lockfile.
 	@echo "If tools are missing, run: mise install"
-	(cd renderer-vue && bun install)
+	rm -rf renderer-vue/node_modules
+	(cd renderer-vue && bun install --frozen-lockfile)
 
 dev: generate ## Build embedded assets and print the CLI help from source.
 	cargo run -- --help
 
 generate: ## Build embedded Vue renderer assets under generated/.
 	(cd renderer-vue && bun run build)
+
+generated-check: generate ## Fail when a frozen build changes staged generated assets.
+	./scripts/check-generated.sh
+
+version-check: ## Verify Cargo, Skill, lockfile, and release versions agree.
+	python3 scripts/sync_version.py --check
 
 performance-check: generate ## Enforce renderer bundle size budgets.
 	bun scripts/check-performance-budgets.ts
@@ -37,6 +44,7 @@ test: generate ## Run renderer, Rust, and benchmark harness tests.
 	(cd renderer-vue && bun run test)
 	cargo test --workspace --locked
 	python3 -m unittest discover -s benchmarks/token-ab -p 'test_*.py'
+	python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
 coverage: generate ## Enforce Rust and Vue coverage thresholds.
 	@command -v cargo-llvm-cov >/dev/null 2>&1 || { echo "cargo-llvm-cov not found. Install with: cargo install cargo-llvm-cov --version 0.8.7 --locked"; exit 127; }
@@ -60,9 +68,10 @@ workflow-check: ## Validate GitHub workflow syntax and immutable Action pins.
 screenshot-check: ## Verify committed v3 PNG completeness and dimensions.
 	./scripts/capture-v3-showcase.sh --verify-only
 
-check: generate performance-check dist-smoke-check screenshot-check audit lint msrv test coverage docs-check examples-check workflow-check verify-release interaction-smoke ## Run the full local release-quality check suite.
+check: generated-check version-check performance-check dist-smoke-check screenshot-check audit lint msrv test coverage docs-check examples-check workflow-check verify-release interaction-smoke ## Run the full local release-quality check suite.
+	./scripts/check-generated.sh
 
-verify-release: generate ## Run release binary smoke verification.
+verify-release: generated-check version-check ## Run release binary smoke verification.
 	./scripts/verify-release.sh
 
 visual-smoke: generate ## Build visual smoke HTML artifacts under target/visual-smoke/.

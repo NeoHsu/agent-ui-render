@@ -50,6 +50,16 @@ publishing.
 
 ## Before tagging
 
+Update every release-coupled version surface through one command, then review
+the diff. The minimum compatible CLI in the Skill manifest changes only when
+contract support actually changes.
+
+```bash
+python3 scripts/sync_version.py <version> --dry-run
+python3 scripts/sync_version.py <version>
+python3 scripts/sync_version.py --check
+```
+
 Preferred local command:
 
 ```bash
@@ -62,6 +72,7 @@ Equivalent expanded commands:
 
 ```bash
 cd renderer-vue
+rm -rf node_modules
 bun install --frozen-lockfile
 bun run typecheck
 bun run lint
@@ -76,6 +87,7 @@ cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 python3 -m unittest discover -s benchmarks/token-ab -p 'test_*.py'
+python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 cargo llvm-cov \
   --workspace \
   --all-targets \
@@ -84,6 +96,8 @@ cargo llvm-cov \
   --fail-under-lines 80 \
   --fail-under-functions 80
 bun scripts/check-performance-budgets.ts
+python3 scripts/sync_version.py --check
+./scripts/check-generated.sh
 ./scripts/check-workflows.sh
 ./scripts/check-cli-docs.sh
 ./scripts/check-doc-examples.sh
@@ -96,9 +110,13 @@ bun scripts/check-performance-budgets.ts
 
 The release binary should include `generated/renderer-lite.js`,
 `generated/renderer.js`, and `generated/renderer.css` through `include_str!`; no
-runtime `node_modules` are needed. `scripts/verify-release.sh` builds the release
-binary, verifies manifest/binary/tag version agreement, validates bundled
-schemas as JSON and all examples, then normalizes/plans an example and renders
+runtime `node_modules` are needed. A clean frozen renderer install and
+`scripts/check-generated.sh` prove that committed assets match that dependency
+graph; stale nested packages must not influence a release build.
+`scripts/verify-release.sh` builds the release
+binary, verifies package/binary/tag/Skill manifest version agreement, runs the
+strict Skill compatibility check, validates bundled schemas as JSON and all
+examples, then normalizes/plans an example and renders
 HTML/static HTML smoke artifacts. `make check` also enforces raw/gzip renderer
 budgets, Rust and Vue coverage thresholds, a measured browser chart-readiness
 threshold, v1 lite-bundle mounting, deterministic v3 screenshot markers and
@@ -115,7 +133,7 @@ and interaction budgets.
 Plan cargo-dist locally without publishing or creating a tag:
 
 ```bash
-dist plan --tag v0.6.0
+dist plan --tag v0.6.1
 ```
 
 Review the planned artifact matrix. Do not pass publish/upload flags in this

@@ -14,7 +14,8 @@ Equivalent direct commands:
 
 ```bash
 cd renderer-vue
-bun install
+rm -rf node_modules
+bun install --frozen-lockfile
 bun run typecheck
 bun run lint
 bun run coverage
@@ -36,7 +37,9 @@ generated/renderer.css
 ```
 
 Rust embeds these files through `include_str!`, so they must exist before
-`cargo build` or release verification.
+`cargo build` or release verification. Run `make generated-check` after staging
+intentional bundle updates; it rebuilds and rejects any worktree difference from
+the index. This catches stale or duplicated packages left in `node_modules`.
 
 ## Renderer build flow
 
@@ -91,8 +94,9 @@ Rust embeds these files through `include_str!`, so they must exist before
   lite bundle must omit it. Do not add `'unsafe-inline'` or external connection
   sources. Advanced-chart detection must recurse through v3 panels.
 - Keep both `generated/renderer.js` and `generated/renderer-lite.js` within the
-  raw and gzip budgets enforced by `make performance-check`; justify budget
-  increases with a measured delta. Reports without v2 chart views must use the
+  raw and gzip budgets enforced by `make performance-check`, including the 8%
+  minimum headroom reserve; justify budget or reserve changes with a measured
+  delta. Reports without v2 chart views must use the
   lite bundle, while mixed/v2 reports use the full Vega bundle. Both outputs stay
   single-file and offline, with CSP hashes calculated for the selected script.
   A legacy-only v3 report remains on lite; any nested advanced chart selects full.
@@ -106,7 +110,10 @@ Rust embeds these files through `include_str!`, so they must exist before
 - Keep Rust static Markdown and Vue Markdown security behavior aligned through
   `fixtures/markdown-security.json`; add adversarial cases there before changing
   link or escaping policy.
-- Commit `renderer-vue/src` changes and generated asset changes together.
+- Recreate `node_modules` with `make setup` before recording release evidence;
+  a non-pruning install can leave stale nested packages that alter tree-shaking.
+- Commit `renderer-vue/src` changes and generated asset changes together, then
+  run `make generated-check`.
 - Run Rust and Vue checks before release.
 
 ## Handoff bundle

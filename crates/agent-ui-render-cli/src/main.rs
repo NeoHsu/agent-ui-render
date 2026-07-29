@@ -23,6 +23,7 @@ fn main() {
             RenderTarget::Vue(command) => commands::render_vue(command, &cli.global),
         },
         Command::Schema(command) => commands::schema(command, &cli.global),
+        Command::Skill(command) => commands::skill::run(command, &cli.global),
         Command::Completion { shell } => {
             let mut command = Cli::command();
             let name = command.get_name().to_owned();
