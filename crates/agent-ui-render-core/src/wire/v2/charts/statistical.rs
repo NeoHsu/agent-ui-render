@@ -49,9 +49,7 @@ pub(super) fn density_spec(
         "x": {"field": "__value", "type": "quantitative", "title": x_key},
         "y": {"field": "__density", "type": "quantitative", "title": "Density"}
     });
-    if let Some(color) = color {
-        encoding.insert("color".to_owned(), field_def(dataset, color, false)?);
-    }
+    insert_optional_color(&mut encoding, dataset, color)?;
     Ok(json!({
         "$schema": VEGA_LITE_SCHEMA,
         "data": {"name": dataset.id},
@@ -177,9 +175,7 @@ pub(super) fn scatter_spec(
     }
     let mut encoding =
         json!({"x": field_def(dataset, x, true)?, "y": field_def(dataset, y, true)?});
-    if let Some(color) = color {
-        encoding.insert("color".to_owned(), field_def(dataset, color, false)?);
-    }
+    insert_optional_color(&mut encoding, dataset, color)?;
     if let Some(size) = size {
         let mut size_definition = field_def(dataset, size, true)?;
         size_definition["legend"] = json!({"tickCount": 3});
@@ -214,9 +210,7 @@ pub(super) fn parallel_spec(
         "y": {"field": "__value", "type": "quantitative", "title": "Value"},
         "detail": {"field": "__row", "type": "nominal"}
     });
-    if let Some(color) = color {
-        encoding.insert("color".to_owned(), field_def(dataset, color, false)?);
-    }
+    insert_optional_color(&mut encoding, dataset, color)?;
     Ok(json!({
         "$schema": VEGA_LITE_SCHEMA,
         "data": {"name": dataset.id},
@@ -311,6 +305,17 @@ pub(super) fn heatmap_spec(
         json!({"type": "rect", "tooltip": true}),
         json!({"x": x_def, "y": y_def, "color": color}),
     ))
+}
+
+fn insert_optional_color(
+    encoding: &mut Value,
+    dataset: &DatasetMeta,
+    color: Option<usize>,
+) -> Result<(), String> {
+    if let Some(color) = color {
+        encoding.insert("color".to_owned(), field_def(dataset, color, false)?);
+    }
+    Ok(())
 }
 
 pub(super) fn mosaic_spec(
