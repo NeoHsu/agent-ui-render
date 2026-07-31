@@ -35,9 +35,10 @@ attestations, and documentation for required mitigations.
 ## Release verification
 
 Release archives include checksums and GitHub build-provenance attestations;
-the release also publishes `agent-ui-render.spdx.json` as its software bill of
-materials. After downloading an archive, verify the checksum and provenance
-before installation:
+the release also publishes `agent-ui-render.spdx.json` plus its checksum as the
+software bill of materials. The shell and PowerShell installers fail closed when
+the selected archive does not match its release checksum. After downloading an
+archive, verify the checksum and provenance before installation:
 
 ```bash
 gh attestation verify <archive> --repo NeoHsu/agent-ui-render

@@ -34,7 +34,7 @@ publishing.
                |
                v
 +------------------------------+
-| tests, MSRV, audit, smoke    |
+| tests, security, MSRV, smoke |
 +--------------+---------------+
                |
                v
@@ -50,7 +50,8 @@ publishing.
 
 ## Before tagging
 
-Update every release-coupled version surface through one command, then review
+Move reviewed **Unreleased** changelog entries into the new version section,
+then update every release-coupled version surface through one command and review
 the diff. The minimum compatible CLI in the Skill manifest changes only when
 contract support actually changes.
 
@@ -81,8 +82,10 @@ bun run build
 bun audit
 
 cd ..
+gitleaks dir --redact --no-banner .
+cargo deny check
 cargo audit
-cargo +1.91 check --workspace --all-targets --locked
+cargo +1.91.0 check --workspace --all-targets --locked
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
@@ -99,6 +102,7 @@ bun scripts/check-performance-budgets.ts
 python3 scripts/sync_version.py --check
 ./scripts/check-generated.sh
 ./scripts/check-workflows.sh
+zizmor --persona pedantic --min-severity medium --min-confidence medium .
 ./scripts/check-cli-docs.sh
 ./scripts/check-doc-examples.sh
 ./scripts/capture-v3-showcase.sh --verify-only
@@ -150,11 +154,12 @@ git tag "v$version"
 git push origin "v$version"
 ```
 
-The privileged release workflow reruns Vue typechecks/tests/builds, generated
-asset drift checks, Rustfmt, Clippy, Rust 1.91 compatibility, all Rust tests,
-dependency audits, documentation/example checks, release smoke verification,
-browser interaction smoke, and committed screenshot verification before
-installing `cargo-dist`. Pull requests to
+The privileged release workflow reruns the source-tree secret scan, Cargo
+dependency policy, Vue typechecks/tests/builds, generated asset drift checks,
+Rustfmt, Clippy, Rust 1.91 compatibility, all Rust tests, dependency audits,
+documentation/example checks, release smoke verification, browser interaction
+smoke, and committed screenshot verification before installing the checksum-
+verified `cargo-dist` binary. Pull requests to
 the release workflow build and upload every configured platform artifact without
 publishing it. Tag builds publish only after all platform builds succeed.
 
@@ -191,11 +196,18 @@ gh attestation verify <archive> --repo NeoHsu/agent-ui-render
 Before upload, each cargo-dist archive is checked for unsafe member paths and the
 expected binary. Archives matching the runner platform execute `--version` and a
 bundled-schema smoke. The global shell and PowerShell installers must both exist
-and pass their native syntax parsers.
+and pass their native syntax parsers. Release CI patches cargo-dist's PowerShell
+installer to download the archive's `.sha256` sidecar from the same release,
+validate its shape, compare it with `Get-FileHash`, and fail closed before
+extraction. Tool installers and GitHub Actions are version/checksum or commit-SHA
+pinned, and Zizmor audits workflow security separately from syntax validation.
 
 The global release artifacts also include `agent-ui-render.spdx.json`, generated
-from the pinned Rust and Vue dependency manifests with pinned Syft tooling.
-Review it alongside the checksums and provenance before publishing.
+from the pinned Rust and Vue dependency manifests with pinned Syft tooling, plus
+`agent-ui-render.spdx.json.sha256`. Global installers, manifests, and the SBOM are
+covered by a separate build-provenance attestation in addition to the
+platform-specific archive attestations. Review the SBOM alongside its checksum
+and provenance before publishing.
 
 ## Signing and notarization blockers
 

@@ -389,9 +389,11 @@ make generate   # build full/lite renderer JS plus shared CSS
 make generated-check # reject generated asset drift from the index
 make version-check   # verify release-coupled versions agree
 make test       # run renderer and Rust tests
-make coverage   # enforce Rust and Vue coverage thresholds
-make msrv       # check all Rust targets with Rust 1.91
-make workflow-check   # validate workflow syntax and Action pins
+make coverage        # enforce Rust and Vue coverage thresholds
+make security-check  # scan secrets, dependency policy, and advisories
+make msrv            # check all Rust targets with Rust 1.91
+make workflow-check  # validate workflow syntax and Action pins
+make workflow-security-check # audit workflows with zizmor
 make performance-check # enforce renderer raw/gzip budgets
 make dist-smoke-check  # self-test archive/installer verification
 make dev              # run the CLI help from source
@@ -419,6 +421,8 @@ Build/runtime architecture:
 
 ## Documentation map
 
+- `CONTRIBUTING.md` - contributor setup, architecture boundaries, and PR gates.
+- `CHANGELOG.md` - release history and current Unreleased changes.
 - `docs/usage.md` - consumer workflow for creating, validating, and rendering
   compact payloads.
 - `docs/agent-reference.md` - task routing for coding agents using or modifying
@@ -433,6 +437,7 @@ Build/runtime architecture:
   static output, compatibility, and hidden-data guidance.
 - `docs/components.md` - component catalog and presentation style reference.
 - `SECURITY.md` - private vulnerability reporting and release verification.
+- `CODE_OF_CONDUCT.md` - contributor community standards and enforcement.
 - `docs/security-model.md` - trust boundaries and unsafe-content rules.
 - `docs/renderer-development.md` - Vue renderer development and handoff bundle.
 - `docs/release.md` - release process and cargo-dist publishing flow.

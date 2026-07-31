@@ -1,0 +1,102 @@
+name: Bug report
+description: Report a reproducible agent-ui-render problem
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping improve agent-ui-render.
+
+        Do not include credentials, private report data, unpublished prompts, or working exploits.
+        Use synthetic payloads and report suspected vulnerabilities through the private security link.
+
+  - type: input
+    id: version
+    attributes:
+      label: agent-ui-render version
+      description: Paste the output of `agent-ui-render --version`.
+      placeholder: agent-ui-render 0.6.2
+    validations:
+      required: true
+
+  - type: input
+    id: operating-system
+    attributes:
+      label: Operating system
+      description: Include the OS version and architecture.
+      placeholder: macOS 15.5 (arm64)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install-method
+    attributes:
+      label: Installation method
+      options:
+        - Release installer
+        - Direct release archive
+        - mise
+        - cargo install
+        - Built from source
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: input-version
+    attributes:
+      label: Payload version
+      options:
+        - Version 1 semantic report
+        - Version 2 governed charts
+        - Version 3 multi-panel report
+        - Not payload-related
+    validations:
+      required: true
+
+  - type: textarea
+    id: command
+    attributes:
+      label: Command
+      description: Show the command with sensitive paths and values redacted.
+      placeholder: agent-ui-render --output json validate example.input.json
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Use the smallest synthetic payload and deterministic sequence that reproduces the problem.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include the exit code and redacted stdout/stderr where relevant.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Submission checklist
+      options:
+        - label: I searched existing issues and documentation.
+          required: true
+        - label: I used synthetic data and removed credentials, private content, and local identifiers.
+          required: true
+        - label: This is not a security vulnerability and contains no working exploit.
+          required: true

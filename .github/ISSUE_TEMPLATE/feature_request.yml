@@ -1,0 +1,69 @@
+name: Feature request
+description: Propose an agent-ui-render improvement
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the agent or user problem before proposing a payload field or implementation.
+        Contract changes must consider compactness, validation, compatibility, accessibility,
+        static output, Vue handoff, and agent Skill guidance.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What workflow is difficult or impossible, and who needs it?
+      placeholder: When an agent needs to ..., it currently has to ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed behavior
+      description: Describe the result and include a compact synthetic payload example when useful.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: affected-area
+    attributes:
+      label: Affected areas
+      multiple: true
+      options:
+        - Compact payload contract
+        - Validation or diagnostics
+        - Normalized output or UI spec
+        - Static HTML
+        - Rich Vue renderer
+        - Vue handoff
+        - CLI commands or flags
+        - Agent Skill or documentation
+        - Release or developer tooling
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Compatibility, safety, and size considerations
+      description: Note effects on existing payloads, schemas, CSP, accessibility, output size, bundle size, or token efficiency.
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Submission checklist
+      options:
+        - label: I searched existing issues, schemas, and documentation.
+          required: true
+        - label: Examples use synthetic data and contain no credentials or private content.
+          required: true

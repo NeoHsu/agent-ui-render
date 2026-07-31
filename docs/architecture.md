@@ -130,6 +130,61 @@ INSTALLED USER RUNTIME                              +------------------------+
 +-------------------------------+--------------------------------------+
 ```
 
+## Dependency direction
+
+```text
++----------------------------+
+| agent-ui-render-cli        |
+| args, IO, output, exits    |
++-------------+--------------+
+              |
+              v
++----------------------------+
+| agent-ui-render-core       |
+| runtime semantics          |
++-------------+--------------+
+              ^
+              |
++-------------+--------------+
+| generated renderer assets  |
+| frozen build output        |
++-------------+--------------+
+              ^
+              |
++-------------+--------------+
+| renderer-vue/src           |
+| build-time authoring only  |
++----------------------------+
+```
+
+The dependency direction is one way: CLI to core, and Vue source to generated
+assets to the embedded Rust runtime. The core never depends on the CLI, and the
+installed binary never depends on Node, Bun, Vue, or `node_modules`. Compact wire
+values cross into the hand-written `domain::Report` boundary only after
+validation and normalization; raw payload-authored HTML, CSS, JavaScript, and
+Vega specifications are never browser inputs.
+
+Schemas, examples, CLI documentation, and `skills/agent-ui-render/` are checked
+mirrors of the Rust contract rather than independent implementations. Their
+parity gates are part of the repository architecture, not optional release
+cleanup.
+
+## Quality-gate layers
+
+| Layer | Portable entry point | Enforced contract |
+| --- | --- | --- |
+| Inner loop | focused `make` or `mise run` task | one subsystem |
+| Security | `make security-check` | secrets, licenses, sources, advisories |
+| Pull request | `make pr-check` | complete local release-quality gate |
+| CI quality | parallel quality, renderer, coverage, integration, MSRV, workflow-security, and platform jobs | independent contract gates |
+| CI acceleration | sccache, cargo-nextest, and pinned prebuilt tools | same behavior with faster feedback |
+| Release | `.github/workflows/release.yml` | repeated gates, fail-closed installers, checksums, provenance |
+
+Pinned tool versions live in `mise.toml` and are checked against CI by repository
+tooling tests. See
+[`ADR 0002`](adr/0002-boundaries-and-quality-gates.md) for the boundary and gate
+decision.
+
 ## Renderer modes
 
 | Mode | Command | Runtime dependency | Notes |

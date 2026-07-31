@@ -5,9 +5,9 @@ This guide is for maintainers and coding agents modifying this repository.
 ## Local setup
 
 ```bash
+mise trust
 mise install
-rustup toolchain install 1.91 --profile minimal
-cargo install cargo-llvm-cov --version 0.8.7 --locked
+rustup toolchain install 1.91.0 --profile minimal
 make setup
 make generate
 make dev
@@ -29,14 +29,33 @@ make lint           run typecheck, Biome, rustfmt check, and clippy
 make test           run renderer, Rust, and benchmark harness tests
 make coverage       enforce Rust and Vue coverage thresholds
 make audit          run Cargo and Bun dependency audits
+make deny           enforce Cargo license, source, ban, and advisory policy
+make secrets-check  scan committed and uncommitted source files for secrets
+make security-check run secret, dependency-policy, and advisory gates
 make docs-check     check docs/cli-reference.md against CLI --help output
 make examples-check validate payload examples and Skill summaries against CLI schemas
 make workflow-check validate workflow syntax and immutable Action pins
+make workflow-security-check audit workflow security with zizmor
 make check          run release-quality local checks
+make pr-check       check the diff, then run the complete local PR gate
 make verify-release run release binary smoke verification
 make visual-smoke   build visual smoke artifacts
 make showcase-screenshots regenerate the three README theme screenshots
 make interaction-smoke exercise rich/lite renderer UX in headless Chrome
+```
+
+`mise.toml` pins the Rust, Bun, Python, secret-scanning, dependency-policy,
+workflow-security, coverage, cache, and test tools used by CI. It also exposes
+focused tasks such as `mise run test:rust`, `mise run test:nextest`,
+`mise run contract:check`, `mise run security`, `mise run workflow:security`, and
+`mise run check:pr`. The Makefile remains the portable source of task behavior;
+repository tooling tests reject version drift between mise and CI.
+
+Local sccache use is opt-in so ordinary Cargo behavior remains portable:
+
+```bash
+CARGO_INCREMENTAL=0 RUSTC_WRAPPER=sccache mise run test:nextest
+mise run sccache:stats
 ```
 
 Capture the tooltip, click, legend, brush, and zoom states during that smoke
@@ -53,6 +72,17 @@ critical axe accessibility violations and on browser CSP errors. It also verifie
 that v1 HTML mounts with the lite bundle, checks long-text mobile containment, and
 measures navigation-to-44-chart readiness against an 8,000 ms default budget;
 override it for controlled calibration with `INTERACTION_STARTUP_BUDGET_MS`.
+
+Vue coverage is ratcheted at 80% statements, 60% branches, 82% functions, and
+85% lines. Direct tests cover chart-data attachment/sizing, semantic chart
+selection, trusted Vega compilation, blocked external resources, keyboard
+accessibility, and theme-token mapping; browser smoke remains responsible for
+real Vega interactions and lifecycle cleanup.
+
+CI runs quality/security, renderer, Rust coverage, browser/contract integration,
+MSRV, workflow security, and cross-platform runtime jobs independently. Keep
+those jobs parallel unless a real artifact dependency requires `needs`; the
+portable local source of truth remains `make check`.
 
 `make performance-check` limits the v2/Vega `generated/renderer.js` bundle to
 1,000,000 raw and 350,000 gzip bytes, and the v1 `generated/renderer-lite.js`
@@ -269,6 +299,7 @@ work complete.
 | Rust only                 | cargo test --workspace                   |
 | Vue renderer              | generated-check, lint, test, coverage    |
 | Rust MSRV                 | make msrv                                |
+| Dependency/security policy | make security-check                     |
 | Contract/security/release | make check                               |
 +---------------------------+------------------------------------------+
 ```
