@@ -26,6 +26,26 @@ const VUE_HANDOFF_FILES: &[(&str, &str)] = &[
         include_str!("../../../../renderer-vue/src/chart-model.ts"),
     ),
     (
+        "chart-model/bar.ts",
+        include_str!("../../../../renderer-vue/src/chart-model/bar.ts"),
+    ),
+    (
+        "chart-model/line.ts",
+        include_str!("../../../../renderer-vue/src/chart-model/line.ts"),
+    ),
+    (
+        "chart-model/pie.ts",
+        include_str!("../../../../renderer-vue/src/chart-model/pie.ts"),
+    ),
+    (
+        "chart-model/scatter.ts",
+        include_str!("../../../../renderer-vue/src/chart-model/scatter.ts"),
+    ),
+    (
+        "chart-model/shared.ts",
+        include_str!("../../../../renderer-vue/src/chart-model/shared.ts"),
+    ),
+    (
         "chart-data.ts",
         include_str!("../../../../renderer-vue/src/chart-data.ts"),
     ),
@@ -120,6 +140,10 @@ const VUE_HANDOFF_FILES: &[(&str, &str)] = &[
     (
         "components/ThemeToggle.vue",
         include_str!("../../../../renderer-vue/src/components/ThemeToggle.vue"),
+    ),
+    (
+        "components/charts/CartesianChartFrame.vue",
+        include_str!("../../../../renderer-vue/src/components/charts/CartesianChartFrame.vue"),
     ),
     (
         "components/charts/ChartInteractionBar.vue",

@@ -1,3 +1,4 @@
+import { columnIndex, measureKeys, numericValue } from "./format.js";
 import type { Dataset, ViewIntent } from "./types.js";
 
 // Keep behavior in sync with crates/agent-ui-render-core/src/chart/mod.rs; this copy is shipped
@@ -91,28 +92,4 @@ function canUsePieChart(
 		0,
 	);
 	return total > 0;
-}
-
-function columnIndex(dataset: Dataset, key?: string): number {
-	if (!key) return -1;
-	return dataset.columns.findIndex((column) => column.key === key);
-}
-
-function firstNumericColumn(dataset: Dataset): string | undefined {
-	return dataset.columns.find((column) =>
-		["number", "currency", "percent"].includes(column.type ?? ""),
-	)?.key;
-}
-
-function measureKeys(dataset: Dataset, view: ViewIntent): string[] {
-	const measures = view.measures?.length
-		? view.measures
-		: [firstNumericColumn(dataset)];
-	return measures.filter((key): key is string => typeof key === "string");
-}
-
-function numericValue(row: unknown[], index: number): number | null {
-	if (index < 0 || index >= row.length) return null;
-	const value = row[index];
-	return typeof value === "number" && Number.isFinite(value) ? value : null;
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { VerticalBarChartModel } from "../../chart-model";
+import CartesianChartFrame from "./CartesianChartFrame.vue";
 
 defineProps<{
   model: VerticalBarChartModel;
@@ -20,25 +21,11 @@ defineProps<{
       </span>
     </div>
 
-    <svg viewBox="0 0 760 270" role="img" :aria-label="chartLabel">
-      <g v-for="tick in model.yTicks" :key="tick.key">
-        <line
-          x1="72"
-          :y1="tick.position"
-          x2="716"
-          :y2="tick.position"
-          class="chart-grid-line"
-        />
-        <text
-          x="62"
-          :y="Number(tick.position) + 4"
-          text-anchor="end"
-          class="chart-axis-label"
-        >
-          {{ tick.label }}
-        </text>
-      </g>
-
+    <CartesianChartFrame
+      :chart-label="chartLabel"
+      :y-ticks="model.yTicks"
+      :show-plot-background="false"
+    >
       <line x1="72" y1="32" x2="72" y2="222" class="chart-axis-line" />
       <line x1="72" y1="222" x2="716" y2="222" class="chart-axis-line" />
 
@@ -73,6 +60,6 @@ defineProps<{
           {{ group.label }}
         </text>
       </g>
-    </svg>
+    </CartesianChartFrame>
   </div>
 </template>

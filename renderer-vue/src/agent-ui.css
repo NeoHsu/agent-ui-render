@@ -1195,7 +1195,8 @@ body.agent-ui-standalone[data-theme="executive-clean"] {
 .agent-ui-render .theme-toggle:hover,
 .agent-ui-render .theme-toggle:focus-visible,
 .agent-ui-render .methodology-trigger:hover,
-.agent-ui-render .methodology-trigger:focus-visible {
+.agent-ui-render .methodology-trigger:focus-visible,
+.agent-ui-render .report-panel-select:focus-visible {
 	border-color: var(--agent-primary);
 	outline: 3px solid var(--agent-chart-focus-ring);
 	outline-offset: 2px;
@@ -1366,12 +1367,6 @@ body.agent-ui-standalone[data-theme="executive-clean"] {
 		color: var(--agent-text);
 		font: inherit;
 		font-size: 1rem;
-	}
-
-	.agent-ui-render .report-panel-select:focus-visible {
-		border-color: var(--agent-primary);
-		outline: 3px solid var(--agent-chart-focus-ring);
-		outline-offset: 2px;
 	}
 
 	.agent-ui-render .metrics {

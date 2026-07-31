@@ -33,7 +33,7 @@ const exactStatusTones = new Map<string, SemanticTone>([
 	["failed", "error"],
 	["failure", "error"],
 	["error", "error"],
-	["recoverfail", "error"],
+	["recovery failed", "error"],
 	["blocked", "error"],
 	["warning", "warning"],
 	["warn", "warning"],
@@ -123,16 +123,22 @@ export function isSemanticTone(value: string): value is SemanticTone {
 	return semanticTones.has(value as SemanticTone);
 }
 
-export function semanticToneForText(value: string): SemanticTone | undefined {
+type StatusText = {
+	text: string;
+	exactTone?: SemanticTone;
+};
+
+function statusText(value: string): StatusText | undefined {
 	const text = value.trim();
 	if (!text || text === "—") return undefined;
 	const normalized = text
 		.toLowerCase()
 		.replace(/[()[\]{}]/g, "")
 		.trim();
-	const exact = exactStatusTones.get(normalized);
-	if (exact) return exact;
+	return { text, exactTone: exactStatusTones.get(normalized) };
+}
 
+function inferredSemanticTone(text: string): SemanticTone | undefined {
 	if (
 		/\b(?:fatal|critical|brick|corrupt|unrecoverable|panic|outage|sev\s*-?\s*1|p0|p1)\b/i.test(
 			text,
@@ -141,7 +147,7 @@ export function semanticToneForText(value: string): SemanticTone | undefined {
 		return "critical";
 	}
 	if (
-		/\b(?:fail(?:ed|ure)?|error|exception|recoverfail|pg\s*13|incompatible|crash|broken|timeout|invalid|refused|denied)\b|(?:cannot|can't|won't\s+open|does(?:n't| not)\s+open|打不開|無法開啟|失敗|錯誤)/i.test(
+		/\b(?:fail|failed|failure|error|exception|pg\s*13|incompatible|crash|broken|timeout|invalid|refused|denied)\b|(?:recovery\s+(?:fail|failed|failure)|cannot|can't|won't\s+open|does(?:n't| not)\s+open|打不開|無法開啟|失敗|錯誤)/i.test(
 			text,
 		)
 	) {
@@ -167,22 +173,20 @@ export function semanticToneForText(value: string): SemanticTone | undefined {
 	return undefined;
 }
 
+export function semanticToneForText(value: string): SemanticTone | undefined {
+	const status = statusText(value);
+	return status?.exactTone ?? (status ? inferredSemanticTone(status.text) : undefined);
+}
+
 export function statusBadgeToneForText(
 	value: string,
 	columnKey?: string,
 ): SemanticTone | undefined {
-	const text = value.trim();
-	if (!text || text === "—") return undefined;
-	const normalized = text
-		.toLowerCase()
-		.replace(/[()[\]{}]/g, "")
-		.trim();
-	const exact = exactStatusTones.get(normalized);
-	if (exact) return exact;
-
-	const tone = semanticToneForText(text);
+	const status = statusText(value);
+	if (!status) return undefined;
+	const tone = status.exactTone ?? inferredSemanticTone(status.text);
 	if (!tone) return undefined;
-	const isShort = text.length <= 36 && !/[。；：.;:]/.test(text);
+	const isShort = status.text.length <= 36 && !/[。；：.;:]/.test(status.text);
 	const isStatusColumn = columnKey
 		? statusLikeColumnPattern.test(columnKey)
 		: false;

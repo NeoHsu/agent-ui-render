@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { LineChartModel } from "../../chart-model";
+import CartesianChartFrame from "./CartesianChartFrame.vue";
 
 defineProps<{
   model: LineChartModel;
@@ -10,53 +11,11 @@ defineProps<{
 <template>
   <div class="chart line-chart">
     <h3 v-if="model.title" class="chart-subtitle">{{ model.title }}</h3>
-    <svg viewBox="0 0 760 270" role="img" :aria-label="chartLabel">
-      <rect
-        x="72"
-        y="32"
-        width="644"
-        height="190"
-        rx="12"
-        fill="var(--agent-chart-bg)"
-        stroke="var(--agent-chart-border)"
-      />
-
-      <g v-for="tick in model.yTicks" :key="tick.key">
-        <line
-          x1="72"
-          :y1="tick.position"
-          x2="716"
-          :y2="tick.position"
-          class="chart-grid-line"
-        />
-        <text
-          x="62"
-          :y="Number(tick.position) + 4"
-          text-anchor="end"
-          class="chart-axis-label"
-        >
-          {{ tick.label }}
-        </text>
-      </g>
-
-      <g v-for="tick in model.xTicks" :key="tick.key">
-        <line
-          :x1="tick.position"
-          y1="32"
-          :x2="tick.position"
-          y2="222"
-          class="chart-grid-line chart-grid-line-vertical"
-        />
-        <text
-          :x="tick.position"
-          y="246"
-          text-anchor="middle"
-          class="chart-axis-label"
-        >
-          {{ tick.label }}
-        </text>
-      </g>
-
+    <CartesianChartFrame
+      :chart-label="chartLabel"
+      :y-ticks="model.yTicks"
+      :x-ticks="model.xTicks"
+    >
       <g v-for="(item, index) in model.series" :key="item.key">
         <line
           :x1="72 + index * 170"
@@ -107,6 +66,6 @@ defineProps<{
           </text>
         </g>
       </g>
-    </svg>
+    </CartesianChartFrame>
   </div>
 </template>
