@@ -1,9 +1,9 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev generate generated-check version-check performance-check dist-smoke-check screenshot-check typecheck msrv lint test coverage audit docs-check examples-check workflow-check check verify-release visual-smoke showcase-screenshots v3-showcase-screenshots interaction-smoke clean
+.PHONY: help setup dev generate generated-check version-check performance-check dist-smoke-check screenshot-check typecheck msrv lint test coverage audit deny secrets-check security-check docs-check examples-check workflow-check workflow-security-check check pr-check verify-release visual-smoke showcase-screenshots v3-showcase-screenshots interaction-smoke clean
 
 help: ## Show available project commands.
-	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z0-9_-]+:.*##/ {printf "%-16s %s\n", $$1, $$2}' Makefile
+	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z0-9_-]+:.*##/ {printf "%-20s %s\n", $$1, $$2}' Makefile
 
 setup: ## Recreate development dependencies from the frozen Vue lockfile.
 	@echo "If tools are missing, run: mise install"
@@ -47,14 +47,24 @@ test: generate ## Run renderer, Rust, and benchmark harness tests.
 	python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
 coverage: generate ## Enforce Rust and Vue coverage thresholds.
-	@command -v cargo-llvm-cov >/dev/null 2>&1 || { echo "cargo-llvm-cov not found. Install with: cargo install cargo-llvm-cov --version 0.8.7 --locked"; exit 127; }
+	@command -v cargo-llvm-cov >/dev/null 2>&1 || { echo "cargo-llvm-cov not found. Install pinned tools with: mise install"; exit 127; }
 	cargo llvm-cov --workspace --all-targets --locked --summary-only --fail-under-lines 80 --fail-under-functions 80
 	(cd renderer-vue && bun run coverage)
 
 audit: ## Run Rust and renderer dependency advisory checks.
-	@command -v cargo-audit >/dev/null 2>&1 || { echo "cargo-audit not found. Install with: cargo install cargo-audit --locked"; exit 127; }
+	@command -v cargo-audit >/dev/null 2>&1 || { echo "cargo-audit not found. Install pinned tools with: mise install"; exit 127; }
 	cargo audit
 	(cd renderer-vue && bun audit)
+
+deny: ## Enforce Rust dependency license, source, ban, and advisory policy.
+	@command -v cargo-deny >/dev/null 2>&1 || { echo "cargo-deny not found. Install pinned tools with: mise install"; exit 127; }
+	cargo deny check
+
+secrets-check: ## Scan committed and uncommitted source files for secrets.
+	@command -v gitleaks >/dev/null 2>&1 || { echo "gitleaks not found. Install pinned tools with: mise install"; exit 127; }
+	gitleaks dir --redact --no-banner .
+
+security-check: secrets-check deny audit ## Run all local security and dependency gates.
 
 docs-check: ## Check docs/cli-reference.md against the CLI --help output.
 	./scripts/check-cli-docs.sh
@@ -65,11 +75,19 @@ examples-check: ## Validate payload examples and Skill contract summaries agains
 workflow-check: ## Validate GitHub workflow syntax and immutable Action pins.
 	./scripts/check-workflows.sh
 
+workflow-security-check: ## Audit GitHub workflows for security weaknesses.
+	@command -v zizmor >/dev/null 2>&1 || { echo "zizmor not found. Install pinned tools with: mise install"; exit 127; }
+	zizmor --persona pedantic --min-severity medium --min-confidence medium .
+
 screenshot-check: ## Verify committed v3 PNG completeness and dimensions.
 	./scripts/capture-v3-showcase.sh --verify-only
 
-check: generated-check version-check performance-check dist-smoke-check screenshot-check audit lint msrv test coverage docs-check examples-check workflow-check verify-release interaction-smoke ## Run the full local release-quality check suite.
+check: generated-check version-check performance-check dist-smoke-check screenshot-check security-check lint msrv test coverage docs-check examples-check workflow-check workflow-security-check verify-release interaction-smoke ## Run the full local release-quality check suite.
 	./scripts/check-generated.sh
+
+pr-check: ## Check the diff, then run the complete local pull-request gate.
+	git diff --check
+	$(MAKE) check
 
 verify-release: generated-check version-check ## Run release binary smoke verification.
 	./scripts/verify-release.sh

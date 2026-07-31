@@ -20,7 +20,13 @@ class SyncVersionTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         self._write(
-            "crates/agent-ui-render-cli/Cargo.toml", '[package]\nversion = "0.6.1"\n'
+            "crates/agent-ui-render-cli/Cargo.toml",
+            """[package]
+version = "0.6.1"
+
+[dependencies]
+agent-ui-render-core = { path = "../agent-ui-render-core", version = "0.6.1" }
+""",
         )
         self._write(
             "crates/agent-ui-render-core/Cargo.toml", '[package]\nversion = "0.6.1"\n'
@@ -58,7 +64,9 @@ version = "0.6.1"
         self._write("docs/release.md", "```bash\ndist plan --tag v0.6.1\n```\n")
 
     def _write(self, relative: str, content: str) -> None:
-        path = self.root / relative
+        path = (self.root / relative).resolve()
+        if not path.is_relative_to(self.root.resolve()):
+            raise ValueError(f"test fixture path escapes its root: {relative}")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content)
 
@@ -71,14 +79,28 @@ version = "0.6.1"
         changed = sync_version.update_versions(self.root, "0.6.2")
         self.assertEqual(len(changed), 5)
         self.assertEqual(sync_version.check_versions(self.root), "0.6.2")
-        manifest = json.loads(
-            self.root.joinpath("skills/agent-ui-render/compatibility.json").read_text()
+        cli_manifest = self.root.joinpath(
+            "crates/agent-ui-render-cli/Cargo.toml"
+        ).read_text()
+        self.assertIn('version = "0.6.2" }', cli_manifest)
+        manifest = sync_version._read_json_object(
+            self.root / "skills/agent-ui-render/compatibility.json"
         )
         self.assertEqual(manifest["cli"]["minimumVersion"], "0.6.0")
 
     def test_check_reports_drift(self) -> None:
         self._write("docs/release.md", "dist plan --tag v0.7.0\n")
         with self.assertRaisesRegex(ValueError, "surfaces disagree"):
+            sync_version.check_versions(self.root)
+
+    def test_reports_invalid_skill_manifest_json(self) -> None:
+        self._write("skills/agent-ui-render/compatibility.json", "{not-json}\n")
+        with self.assertRaisesRegex(ValueError, "invalid JSON"):
+            sync_version.check_versions(self.root)
+
+    def test_reports_missing_skill_manifest(self) -> None:
+        self.root.joinpath("skills/agent-ui-render/compatibility.json").unlink()
+        with self.assertRaisesRegex(ValueError, "cannot read"):
             sync_version.check_versions(self.root)
 
     def test_rejects_invalid_semantic_version(self) -> None:

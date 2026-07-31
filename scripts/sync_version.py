@@ -10,12 +10,17 @@ import re
 import sys
 import tempfile
 from pathlib import Path
+from typing import Any
 
 SEMVER = re.compile(
     r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
     r"(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$"
 )
 PACKAGE_VERSION = re.compile(r'(?m)^version = "([^"]+)"$')
+CORE_DEPENDENCY_VERSION = re.compile(
+    r'(?m)^(?P<prefix>agent-ui-render-core = \{[^}\n]*\bversion = ")'
+    r'(?P<version>[^"]+)(?P<suffix>"[^}\n]*\})$'
+)
 DIST_PLAN_VERSION = re.compile(r"dist plan --tag v([^\s]+)")
 
 
@@ -34,6 +39,26 @@ def _replace_once(
     return updated
 
 
+def _parse_json_object(source: str, label: str) -> dict[str, Any]:
+    try:
+        value = json.loads(source)
+    except json.JSONDecodeError as exc:
+        raise ValueError(
+            f"invalid JSON in {label} at line {exc.lineno}, column {exc.colno}: {exc.msg}"
+        ) from exc
+    if not isinstance(value, dict):
+        raise ValueError(f"expected a JSON object in {label}")
+    return value
+
+
+def _read_json_object(path: Path) -> dict[str, Any]:
+    try:
+        source = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise ValueError(f"cannot read {path}: {exc}") from exc
+    return _parse_json_object(source, str(path))
+
+
 def _package_version(path: Path) -> str:
     match = PACKAGE_VERSION.search(path.read_text())
     if match is None:
@@ -41,10 +66,17 @@ def _package_version(path: Path) -> str:
     return match.group(1)
 
 
+def _core_dependency_version(path: Path) -> str:
+    match = CORE_DEPENDENCY_VERSION.search(path.read_text())
+    if match is None:
+        raise ValueError(f"missing versioned agent-ui-render-core dependency in {path}")
+    return match.group("version")
+
+
 def collect_versions(root: Path) -> dict[str, str]:
     lock = root.joinpath("Cargo.lock").read_text()
-    manifest = json.loads(
-        root.joinpath("skills/agent-ui-render/compatibility.json").read_text()
+    manifest = _read_json_object(
+        root / "skills/agent-ui-render/compatibility.json"
     )
     release = root.joinpath("docs/release.md").read_text()
     release_match = DIST_PLAN_VERSION.search(release)
@@ -57,6 +89,9 @@ def collect_versions(root: Path) -> dict[str, str]:
         ),
         "core Cargo.toml": _package_version(
             root / "crates/agent-ui-render-core/Cargo.toml"
+        ),
+        "CLI core dependency": _core_dependency_version(
+            root / "crates/agent-ui-render-cli/Cargo.toml"
         ),
         "CLI Cargo.lock": _lock_package_version(lock, "agent-ui-render"),
         "core Cargo.lock": _lock_package_version(lock, "agent-ui-render-core"),
@@ -106,6 +141,14 @@ def update_versions(root: Path, version: str, *, dry_run: bool = False) -> list[
             f"package version in {relative}",
         )
 
+    cli_manifest = root / "crates/agent-ui-render-cli/Cargo.toml"
+    replacements[cli_manifest] = _replace_once(
+        replacements[cli_manifest],
+        CORE_DEPENDENCY_VERSION,
+        rf'\g<prefix>{version}\g<suffix>',
+        "agent-ui-render-core dependency version",
+    )
+
     lock_path = root / "Cargo.lock"
     lock = lock_path.read_text()
     for package in ["agent-ui-render", "agent-ui-render-core"]:
@@ -134,7 +177,7 @@ def update_versions(root: Path, version: str, *, dry_run: bool = False) -> list[
         rf"\g<1>{version}\g<2>",
         "Skill manifest recommendedVersion",
     )
-    json.loads(manifest_source)
+    _parse_json_object(manifest_source, "updated Skill manifest")
     replacements[manifest_path] = manifest_source
 
     release_path = root / "docs/release.md"

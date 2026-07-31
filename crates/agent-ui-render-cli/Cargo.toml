@@ -13,7 +13,7 @@ name = "agent-ui-render"
 path = "src/main.rs"
 
 [dependencies]
-agent-ui-render-core = { path = "../agent-ui-render-core" }
+agent-ui-render-core = { path = "../agent-ui-render-core", version = "0.6.2" }
 anyhow.workspace = true
 clap.workspace = true
 clap_complete.workspace = true

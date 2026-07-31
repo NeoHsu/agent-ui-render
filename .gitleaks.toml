@@ -1,0 +1,8 @@
+title = "agent-ui-render secret-scanning policy"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Ignore Cargo build artifacts, which are excluded from version control"
+paths = ['''(^|/)target/''']
