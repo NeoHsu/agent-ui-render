@@ -37,7 +37,25 @@ if grep -Eq 'gh release create .* artifacts/\*' "$RELEASE_WORKFLOW"; then
 	exit 1
 fi
 
-for workflow in .github/workflows/ci.yml "$RELEASE_WORKFLOW"; do
+CI_WORKFLOW=.github/workflows/ci.yml
+if ! grep -Fq 'zizmorcore/zizmor-action@' "$CI_WORKFLOW"; then
+	echo "CI must audit GitHub Actions workflows with pinned zizmor" >&2
+	exit 1
+fi
+if grep -Eq 'cargo install cargo-(audit|llvm-cov)' "$CI_WORKFLOW"; then
+	echo "CI must install pinned prebuilt Cargo quality tools instead of compiling them" >&2
+	exit 1
+fi
+
+for workflow in "$CI_WORKFLOW" "$RELEASE_WORKFLOW"; do
+	if ! grep -Fq 'gitleaks dir --redact --no-banner .' "$workflow"; then
+		echo "$workflow must scan the source tree for secrets" >&2
+		exit 1
+	fi
+	if ! grep -Fq 'cargo deny check' "$workflow"; then
+		echo "$workflow must enforce the Rust dependency policy" >&2
+		exit 1
+	fi
 	if ! grep -Fq './scripts/interaction-smoke.sh' "$workflow"; then
 		echo "$workflow must run the v2/v3 browser interaction smoke" >&2
 		exit 1
@@ -55,6 +73,31 @@ for workflow in .github/workflows/ci.yml "$RELEASE_WORKFLOW"; do
 		exit 1
 	fi
 done
+
+if grep -Eq 'cargo install cargo-(audit|dist|llvm-cov)' "$RELEASE_WORKFLOW"; then
+	echo "Release CI must use verified or pinned prebuilt tooling" >&2
+	exit 1
+fi
+if ! grep -Fq 'matrix.install_dist.run' "$RELEASE_WORKFLOW"; then
+	echo "Platform release jobs must use cargo-dist's pinned matrix installer" >&2
+	exit 1
+fi
+if ! grep -Fq 'scripts/harden-powershell-installer.py' "$RELEASE_WORKFLOW"; then
+	echo "Release publishing must add fail-closed checksums to the PowerShell installer" >&2
+	exit 1
+fi
+if ! grep -Fq 'e79d87e418b9d2cbe992d014985457c28a5a7c553add3da4ed1047e161c928f4' "$RELEASE_WORKFLOW"; then
+	echo "Release planning must verify the pinned cargo-dist installer bytes" >&2
+	exit 1
+fi
+if ! grep -Fq 'sha256sum agent-ui-render.spdx.json' "$RELEASE_WORKFLOW"; then
+	echo "Release publishing must checksum the generated SPDX SBOM" >&2
+	exit 1
+fi
+if ! grep -Fq 'name: Attest global artifacts' "$RELEASE_WORKFLOW"; then
+	echo "Release publishing must attest global installers and SBOM artifacts" >&2
+	exit 1
+fi
 
 if ! grep -Fq 'skill check --discover' dist-workspace.toml; then
 	echo "cargo-dist installers must remind users to discover stale Skill copies" >&2

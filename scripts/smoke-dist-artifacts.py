@@ -22,6 +22,12 @@ ARCHIVE_SUFFIXES = (".tar.gz", ".tar.xz", ".zip")
 SKILL_COMPATIBILITY_REMINDER = (
     "agent-ui-render --warnings-as-errors skill check --discover"
 )
+POWERSHELL_CHECKSUM_MARKERS = (
+    '$wc.downloadFile("$url.sha256", $checksum_path)',
+    "Get-FileHash -Algorithm SHA256",
+    "^[0-9a-f]{64}$",
+    "SHA-256 checksum verification failed",
+)
 TARGETS = (
     "aarch64-apple-darwin",
     "aarch64-unknown-linux-gnu",
@@ -174,7 +180,12 @@ def execute_binary(data: bytes, mode: int, windows: bool) -> None:
             text=True,
             timeout=30,
         )
-        document = json.loads(schema.stdout)
+        try:
+            document = json.loads(schema.stdout)
+        except json.JSONDecodeError as error:
+            raise ArtifactError(
+                f"archive binary returned invalid config schema JSON: {error}"
+            ) from error
         if document.get("$schema") != "https://json-schema.org/draft/2020-12/schema":
             raise ArtifactError("archive binary returned an unexpected config schema")
 
@@ -260,8 +271,24 @@ def smoke_installers(paths: list[Path], require_powershell: bool = False) -> Non
             raise ArtifactError(
                 f"PowerShell installer omits the Skill compatibility reminder: {path}"
             )
+        missing_checksum_markers = [
+            marker for marker in POWERSHELL_CHECKSUM_MARKERS if marker not in source
+        ]
+        if missing_checksum_markers:
+            raise ArtifactError(
+                "PowerShell installer lacks fail-closed archive checksum verification: "
+                f"{path}"
+            )
         parse_powershell(path, require_powershell)
         LOGGER.info("PowerShell installer syntax OK: %s", path)
+
+
+def write_self_test_fixture(root: Path, name: str, content: str) -> Path:
+    path = (root / name).resolve()
+    if not path.is_relative_to(root.resolve()):
+        raise ArtifactError(f"self-test fixture escaped its temporary root: {name}")
+    path.write_text(content, encoding="utf-8")
+    return path
 
 
 def self_test() -> None:
@@ -295,12 +322,30 @@ def self_test() -> None:
         else:
             raise ArtifactError("unsafe archive path should have been rejected")
 
-        shell = root / "agent-ui-render-installer.sh"
-        shell.write_text(
-            f"#!/usr/bin/env bash\n# {SKILL_COMPATIBILITY_REMINDER}\nexit 0\n"
+        shell = write_self_test_fixture(
+            root,
+            "agent-ui-render-installer.sh",
+            f"#!/usr/bin/env bash\n# {SKILL_COMPATIBILITY_REMINDER}\nexit 0\n",
         )
-        powershell = root / "agent-ui-render-installer.ps1"
-        powershell.write_text(f"# {SKILL_COMPATIBILITY_REMINDER}\nexit 0\n")
+        powershell = write_self_test_fixture(
+            root,
+            "agent-ui-render-installer.ps1",
+            f"# {SKILL_COMPATIBILITY_REMINDER}\nexit 0\n",
+        )
+        try:
+            smoke_installers([tar_path, shell, powershell])
+        except ArtifactError as error:
+            if "lacks fail-closed" not in str(error):
+                raise
+        else:
+            raise ArtifactError("unverified PowerShell installer should be rejected")
+        powershell = write_self_test_fixture(
+            root,
+            "agent-ui-render-installer.ps1",
+            f"# {SKILL_COMPATIBILITY_REMINDER}\n"
+            + "\n".join(POWERSHELL_CHECKSUM_MARKERS)
+            + "\nexit 0\n",
+        )
         smoke_installers([tar_path, shell, powershell])
     LOGGER.info("dist artifact smoke self-test OK")
 

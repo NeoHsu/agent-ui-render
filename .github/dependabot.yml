@@ -11,8 +11,12 @@ updates:
       semver-patch-days: 3
     open-pull-requests-limit: 5
     groups:
-      rust-dependencies:
+      rust-patch-updates:
         patterns: ["*"]
+        update-types: ["patch"]
+      rust-minor-updates:
+        patterns: ["*"]
+        update-types: ["minor"]
 
   - package-ecosystem: npm
     directory: /renderer-vue
@@ -25,8 +29,12 @@ updates:
       semver-patch-days: 3
     open-pull-requests-limit: 5
     groups:
-      renderer-dependencies:
+      renderer-patch-updates:
         patterns: ["*"]
+        update-types: ["patch"]
+      renderer-minor-updates:
+        patterns: ["*"]
+        update-types: ["minor"]
 
   - package-ecosystem: github-actions
     directory: /
@@ -39,5 +47,6 @@ updates:
       semver-patch-days: 3
     open-pull-requests-limit: 5
     groups:
-      github-actions:
+      github-actions-non-major:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
