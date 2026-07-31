@@ -130,6 +130,22 @@ INSTALLED USER RUNTIME                              +------------------------+
 +-------------------------------+--------------------------------------+
 ```
 
+## Internal module boundaries
+
+Large orchestration surfaces are divided by responsibility rather than file type:
+
+| Area | Modules | Boundary |
+| --- | --- | --- |
+| CLI commands | `commands/payload.rs`, `render.rs`, `schema.rs`, `common.rs` | command orchestration stays separate from bounded IO/config helpers |
+| Shared validation | `validate/shared/{general,content,datasets,presentation,types}.rs` | compact and normalized validators share invariants without sharing diagnostics policy |
+| Native chart models | `renderer-vue/src/chart-model/{line,scatter,pie,bar,shared}.ts` | chart-family geometry is isolated behind the stable `chart-model.ts` facade |
+| Browser smoke | `scripts/v2-smoke-*` and `scripts/v3-smoke-*` | entry scripts parse arguments; focused scenario modules own assertions |
+| Token benchmark | `benchmarks/token_ab/` | validation, execution, reporting, and CLI concerns are importable and independently testable; `benchmarks/token-ab/run.py` remains the compatibility launcher |
+
+The Vue handoff asset manifest includes every chart-model and shared chart-frame module. Adding a
+renderer source dependency therefore requires updating `VUE_HANDOFF_FILES` and the handoff e2e
+assertions together.
+
 ## Dependency direction
 
 ```text

@@ -27,6 +27,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   without changing runtime output or diagnostics.
 - Raised Vue coverage floors to preserve the expanded test baseline and separated breaking
   Dependabot updates from grouped patch/minor updates.
+- Split CLI commands, shared validators, native chart models, benchmark orchestration, browser smoke
+  scenarios, and e2e tests into focused modules while preserving CLI artifacts and diagnostics.
 
 ## [0.6.2] - 2026-07-30
 
