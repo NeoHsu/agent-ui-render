@@ -1,5 +1,7 @@
 import { promises as fs } from "node:fs";
 
+import { assert, connectCdp, wait } from "./cdp-smoke.ts";
+
 const port = Number(process.argv[2]);
 const startupBudgetMs = Number(process.argv[3]);
 const liteHtmlUrl = process.argv[4];
@@ -16,133 +18,36 @@ if (
 	);
 }
 
-type CdpResult = {
-	result?: { result?: { value?: unknown }; data?: string };
-	exceptionDetails?: unknown;
-	error?: { message: string };
-};
-
-type Pending = {
-	resolve: (value: CdpResult) => void;
-	reject: (error: Error) => void;
-};
-
-const targets = (await fetch(`http://127.0.0.1:${port}/json`).then((response) =>
-	response.json(),
-)) as Array<{ type: string; url: string; webSocketDebuggerUrl: string }>;
-const page = targets.find(
-	(target) => target.type === "page" && target.url.startsWith("file:"),
+const {
+	send,
+	evaluate,
+	waitForCondition: waitForBrowserCondition,
+	captureScreenshot,
+	externalRequests,
+	contentSecurityPolicyErrors,
+	close,
+} = await connectCdp(
+	port,
+	(target) => target.type === "page" && Boolean(target.url?.startsWith("file:")),
 );
-if (!page) throw new Error("Chrome page target not found");
 
-const socket = new WebSocket(page.webSocketDebuggerUrl);
-await new Promise<void>((resolve, reject) => {
-	socket.addEventListener("open", () => resolve(), { once: true });
-	socket.addEventListener(
-		"error",
-		() => reject(new Error("CDP WebSocket failed")),
-		{ once: true },
-	);
-});
+const screenshotPaths = {
+	tooltip: "target/visual-smoke/interactions/01-tooltip.png",
+	clickSelection: "target/visual-smoke/interactions/02-click-selection.png",
+	legendSelection: "target/visual-smoke/interactions/03-legend-selection.png",
+	brushSelection: "target/visual-smoke/interactions/04-brush-selection.png",
+	zoom: "target/visual-smoke/interactions/05-zoom.png",
+	zoomControls: "target/visual-smoke/interactions/06-zoom-controls.png",
+} as const;
 
-let nextId = 1;
-const pending = new Map<number, Pending>();
-const externalRequests: string[] = [];
-const contentSecurityPolicyErrors: string[] = [];
-socket.addEventListener("message", (event) => {
-	let message: CdpResult & {
-		id?: number;
-		method?: string;
-		params?: {
-			request?: { url?: unknown };
-			entry?: { level?: unknown; text?: unknown };
-		};
-	};
-	try {
-		message = JSON.parse(String(event.data)) as typeof message;
-	} catch {
-		return;
-	}
-	if (message.method === "Network.requestWillBeSent") {
-		const url = message.params?.request?.url;
-		if (typeof url === "string" && /^https?:/i.test(url)) {
-			externalRequests.push(url);
-		}
-	}
-	if (message.method === "Log.entryAdded") {
-		const entry = message.params?.entry;
-		if (
-			entry?.level === "error" &&
-			typeof entry.text === "string" &&
-			/Content Security Policy|Refused to/i.test(entry.text)
-		) {
-			contentSecurityPolicyErrors.push(entry.text);
-		}
-	}
-	if (!message.id) return;
-	const callback = pending.get(message.id);
-	if (!callback) return;
-	pending.delete(message.id);
-	if (message.error) callback.reject(new Error(message.error.message));
-	else callback.resolve(message);
-});
-
-function send(
-	method: string,
-	params: Record<string, unknown> = {},
-): Promise<CdpResult> {
-	const id = nextId++;
-	socket.send(JSON.stringify({ id, method, params }));
-	return new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
+async function saveScreenshot(name: keyof typeof screenshotPaths): Promise<void> {
+	if (!captureScreenshots) return;
+	await fs.writeFile(screenshotPaths[name], await captureScreenshot());
 }
 
-async function evaluate<T>(expression: string): Promise<T> {
-	const response = await send("Runtime.evaluate", {
-		expression,
-		returnByValue: true,
-		awaitPromise: true,
-	});
-	if (response.exceptionDetails) {
-		throw new Error(
-			`Browser evaluation failed: ${JSON.stringify(response.exceptionDetails)}`,
-		);
-	}
-	return response.result?.result?.value as T;
-}
-
-function assert(condition: unknown, message: string): asserts condition {
-	if (!condition) throw new Error(message);
-}
-
-async function wait(milliseconds: number): Promise<void> {
-	await new Promise((resolve) => setTimeout(resolve, milliseconds));
-}
-
-async function waitForBrowserCondition(
-	expression: string,
-	attempts = 100,
-): Promise<boolean> {
-	if (await evaluate<boolean>(expression)) return true;
-	if (attempts <= 1) return false;
-	await wait(50);
-	return waitForBrowserCondition(expression, attempts - 1);
-}
-
-async function captureScreenshot(): Promise<Uint8Array | undefined> {
-	if (!captureScreenshots) return undefined;
-	const response = await send("Page.captureScreenshot", {
-		format: "png",
-		fromSurface: true,
-		captureBeyondViewport: false,
-	});
-	const data = response.result?.data;
-	assert(data, "Chrome did not return screenshot data");
-	return Uint8Array.from(atob(data), (character) => character.charCodeAt(0));
-}
-
-async function saveScreenshot(path: string): Promise<void> {
-	const screenshot = await captureScreenshot();
-	if (screenshot) await fs.writeFile(path, screenshot);
+async function pressKey(key: string, code = key): Promise<void> {
+	await send("Input.dispatchKeyEvent", { type: "keyDown", key, code });
+	await send("Input.dispatchKeyEvent", { type: "keyUp", key, code });
 }
 
 if (captureScreenshots) {
@@ -349,22 +254,13 @@ assert(
 		tooltipState.swatch,
 	"pointer hover should display a structured tooltip with a series swatch",
 );
-await saveScreenshot("target/visual-smoke/interactions/01-tooltip.png");
+await saveScreenshot("tooltip");
 
 await evaluate<void>(`(() => {
 	const card = [...document.querySelectorAll('.view-card')].find((item) => item.querySelector('h2')?.textContent.trim() === 'Grouped Bar');
 	card.querySelector('g.role-mark > [role="graphics-symbol"]').focus();
 })()`);
-await send("Input.dispatchKeyEvent", {
-	type: "keyDown",
-	key: "Enter",
-	code: "Enter",
-});
-await send("Input.dispatchKeyEvent", {
-	type: "keyUp",
-	key: "Enter",
-	code: "Enter",
-});
+await pressKey("Enter");
 await wait(400);
 const selectedBars = await evaluate<{
 	dimmed: number;
@@ -380,7 +276,7 @@ assert(
 	selectedBars.dimmed > 0 && selectedBars.active,
 	"keyboard Enter should activate selection controls and dim peers",
 );
-await saveScreenshot("target/visual-smoke/interactions/02-click-selection.png");
+await saveScreenshot("clickSelection");
 await evaluate<void>(`(() => {
 	const card = [...document.querySelectorAll('.view-card')].find((item) => item.querySelector('h2')?.textContent.trim() === 'Grouped Bar');
 	card.querySelector('.chart-reset-button').click();
@@ -402,25 +298,14 @@ await evaluate<void>(`(() => {
 	const card = [...document.querySelectorAll('.view-card')].find((item) => item.querySelector('h2')?.textContent.trim() === 'Density');
 	card.querySelector('g.role-legend-symbol > [role="graphics-symbol"]').focus();
 })()`);
-await send("Input.dispatchKeyEvent", {
-	type: "keyDown",
-	key: "Enter",
-	code: "Enter",
-});
-await send("Input.dispatchKeyEvent", {
-	type: "keyUp",
-	key: "Enter",
-	code: "Enter",
-});
+await pressKey("Enter");
 await wait(400);
 const legendDimmed = await evaluate<number>(`(() => {
 	const card = [...document.querySelectorAll('.view-card')].find((item) => item.querySelector('h2')?.textContent.trim() === 'Density');
 	return [...card.querySelectorAll('g.role-mark > [role="graphics-symbol"]')].filter((item) => item.getAttribute('opacity') === '0.4').length;
 })()`);
 assert(legendDimmed > 0, "legend selection should dim unselected series");
-await saveScreenshot(
-	"target/visual-smoke/interactions/03-legend-selection.png",
-);
+await saveScreenshot("legendSelection");
 
 const brush = await evaluate<{
 	x1: number;
@@ -473,7 +358,7 @@ assert(
 	brushState.dimmed > 0 && brushState.dimmed < brushState.total,
 	"brush should retain selected marks and dim peers",
 );
-await saveScreenshot("target/visual-smoke/interactions/04-brush-selection.png");
+await saveScreenshot("brushSelection");
 
 const zoom = await evaluate<{
 	x1: number;
@@ -525,7 +410,7 @@ assert(
 	zoomBrush !== "M0,0h0v0h0Z",
 	"zoom drag should create a bound scale interval",
 );
-await saveScreenshot("target/visual-smoke/interactions/05-zoom.png");
+await saveScreenshot("zoom");
 await evaluate<void>(`(() => {
 	const card = [...document.querySelectorAll('.view-card')].find((item) => item.querySelector('h2')?.textContent.trim() === 'Zoomable Line');
 	card.querySelector('.chart-reset-button').click();
@@ -559,7 +444,7 @@ assert(
 		programmaticZoomResult.active,
 	"zoom controls should create an interval and activate reset state",
 );
-await saveScreenshot("target/visual-smoke/interactions/06-zoom-controls.png");
+await saveScreenshot("zoomControls");
 
 await send("Emulation.setDeviceMetricsOverride", {
 	width: 390,
@@ -667,4 +552,4 @@ assert(
 process.stdout.write(
 	`interaction smoke OK: startup ${browserStartupMs}/${startupBudgetMs} ms, CSP, accessibility, no-network, lite bundle, long-text layout, tooltip, keyboard, click, reset, legend, brush, zoom\n`,
 );
-socket.close();
+close();

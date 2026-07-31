@@ -1,3 +1,5 @@
+import { assert, connectCdp, wait } from "./cdp-smoke.ts";
+
 type ScriptGlobals = {
 	Bun: {
 		file: (path: string | URL) => { text: () => Promise<string> };
@@ -74,25 +76,6 @@ const panelHeadings = [
 	"Methodology and limitations",
 ];
 
-type CdpResult = {
-	result?: { result?: { value?: unknown }; data?: string };
-	exceptionDetails?: unknown;
-	error?: { message: string };
-};
-
-type Pending = {
-	resolve: (value: CdpResult) => void;
-	reject: (error: Error) => void;
-};
-
-function assert(condition: unknown, message: string): asserts condition {
-	if (!condition) throw new Error(message);
-}
-
-async function wait(milliseconds: number): Promise<void> {
-	await new Promise((resolve) => setTimeout(resolve, milliseconds));
-}
-
 async function readFileUrl(url: string, label: string): Promise<string> {
 	try {
 		return await scriptGlobals.Bun.file(new URL(url)).text();
@@ -133,97 +116,15 @@ assert(
 );
 assert(!staticHtml.includes("<script"), "static v3 report must not contain JavaScript");
 
-const targets = (await fetch(`http://127.0.0.1:${port}/json`).then((response) =>
-	response.json(),
-)) as Array<{ type: string; webSocketDebuggerUrl: string }>;
-const page = targets.find((target) => target.type === "page");
-if (!page) throw new Error("Chrome page target not found");
-
-const socket = new WebSocket(page.webSocketDebuggerUrl);
-await new Promise<void>((resolve, reject) => {
-	socket.addEventListener("open", () => resolve(), { once: true });
-	socket.addEventListener(
-		"error",
-		() => reject(new Error("CDP WebSocket failed")),
-		{ once: true },
-	);
-});
-
-let nextId = 1;
-const pending = new Map<number, Pending>();
-const externalRequests: string[] = [];
-const contentSecurityPolicyErrors: string[] = [];
-socket.addEventListener("message", (event) => {
-	let message: CdpResult & {
-		id?: number;
-		method?: string;
-		params?: {
-			request?: { url?: unknown };
-			entry?: { level?: unknown; text?: unknown };
-		};
-	};
-	try {
-		message = JSON.parse(String(event.data)) as typeof message;
-	} catch {
-		return;
-	}
-	if (message.method === "Network.requestWillBeSent") {
-		const url = message.params?.request?.url;
-		if (typeof url === "string" && /^https?:/i.test(url)) {
-			externalRequests.push(url);
-		}
-	}
-	if (message.method === "Log.entryAdded") {
-		const entry = message.params?.entry;
-		if (
-			entry?.level === "error" &&
-			typeof entry.text === "string" &&
-			/Content Security Policy|Refused to/i.test(entry.text)
-		) {
-			contentSecurityPolicyErrors.push(entry.text);
-		}
-	}
-	if (!message.id) return;
-	const callback = pending.get(message.id);
-	if (!callback) return;
-	pending.delete(message.id);
-	if (message.error) callback.reject(new Error(message.error.message));
-	else callback.resolve(message);
-});
-
-function send(
-	method: string,
-	params: Record<string, unknown> = {},
-): Promise<CdpResult> {
-	const id = nextId++;
-	socket.send(JSON.stringify({ id, method, params }));
-	return new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
-}
-
-async function evaluate<T>(expression: string): Promise<T> {
-	const response = await send("Runtime.evaluate", {
-		expression,
-		returnByValue: true,
-		awaitPromise: true,
-	});
-	if (response.exceptionDetails) {
-		throw new Error(
-			`Browser evaluation failed: ${JSON.stringify(response.exceptionDetails)}`,
-		);
-	}
-	return response.result?.result?.value as T;
-}
-
-async function waitForCondition(
-	expression: string,
-	attempts = 200,
-): Promise<boolean> {
-	for (let attempt = 0; attempt < attempts; attempt += 1) {
-		if (await evaluate<boolean>(expression)) return true;
-		await wait(50);
-	}
-	return false;
-}
+const {
+	send,
+	evaluate,
+	waitForCondition,
+	captureScreenshot,
+	externalRequests,
+	contentSecurityPolicyErrors,
+	close,
+} = await connectCdp(port, (target) => target.type === "page", 200);
 
 async function setViewport(width: number, height: number): Promise<void> {
 	await send("Emulation.setDeviceMetricsOverride", {
@@ -349,14 +250,7 @@ async function runAxe(label: string): Promise<void> {
 
 async function saveScreenshot(name: string): Promise<void> {
 	if (!screenshotDirectory) return;
-	const response = await send("Page.captureScreenshot", {
-		format: "png",
-		fromSurface: true,
-		captureBeyondViewport: false,
-	});
-	const data = response.result?.data;
-	assert(data, `Chrome did not return ${name} screenshot data`);
-	const bytes = Uint8Array.from(atob(data), (character) => character.charCodeAt(0));
+	const bytes = await captureScreenshot();
 	const expectedEnd = [0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130];
 	assert(
 		bytes.slice(0, 8).every((value, index) => value === [137, 80, 78, 71, 13, 10, 26, 10][index]) &&
@@ -804,4 +698,4 @@ assert(
 scriptGlobals.process.stdout.write(
 	`v3 interaction smoke OK: startup ${startupMs}/${startupBudgetMs} ms, legacy switch ${Math.round(legacySwitchMs)}/${legacySwitchBudgetMs} ms, advanced switch ${Math.round(advancedSwitchMs)}/${advancedSwitchBudgetMs} ms, 11 panels, axe light/dark/mobile, CSP, no-network, 100-switch cleanup${screenshotDirectory ? ", screenshots" : ""}\n`,
 );
-socket.close();
+close();
