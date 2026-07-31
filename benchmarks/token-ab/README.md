@@ -60,6 +60,23 @@ workspace:
 target/token-ab/formal-sonnet-5/iteration-1/
 ```
 
+## Implementation layout
+
+`run.py` is a compatibility launcher. The importable implementation lives under
+`benchmarks/token_ab/`:
+
+- `cli.py` validates arguments, builds jobs, and coordinates execution;
+- `validation.py` performs deterministic artifact and browser acceptance checks;
+- `execution.py` invokes the model and persists per-run evidence;
+- `reporting.py` aggregates and publishes sanitized results;
+- `common.py` owns shared paths, prompts, and spend-limit validation.
+
+Run the harness unit tests with:
+
+```bash
+python3 -m unittest discover -s benchmarks/token_ab -t . -p 'test_*.py'
+```
+
 ## Metrics
 
 The report separates:

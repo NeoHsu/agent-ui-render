@@ -91,7 +91,7 @@ jobs:
       - run: cargo test --doc --workspace --locked
       - name: Test repository Python tooling
         run: |
-          python3 -m unittest discover -s benchmarks/token-ab -p 'test_*.py'
+          python3 -m unittest discover -s benchmarks/token_ab -t . -p 'test_*.py'
           python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
   renderer:

@@ -4,12 +4,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import run as benchmark
+from .common import ROOT, SKILL_DIR, validate_run_limits
+from .reporting import project_output_path, publish_aggregate
 
 
 class BenchmarkHarnessTests(unittest.TestCase):
     def test_publish_aggregate_writes_sanitized_manifest(self) -> None:
-        target = benchmark.ROOT / "target"
+        target = ROOT / "target"
         target.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=target) as temporary:
             root = Path(temporary)
@@ -17,12 +18,12 @@ class BenchmarkHarnessTests(unittest.TestCase):
             publish_dir = root / "published"
             workspace.mkdir()
             (workspace / "benchmark.json").write_text(
-                json.dumps({"metadata": {"skill_path": str(benchmark.SKILL_DIR)}})
+                json.dumps({"metadata": {"skill_path": str(SKILL_DIR)}})
             )
             (workspace / "analysis-notes.json").write_text("[]\n")
             (workspace / "benchmark.md").write_text("# test\n")
 
-            benchmark.publish_aggregate(workspace, publish_dir)
+            publish_aggregate(workspace, publish_dir)
 
             published = json.loads((publish_dir / "benchmark.json").read_text())
             self.assertEqual(
@@ -42,16 +43,16 @@ class BenchmarkHarnessTests(unittest.TestCase):
             )
 
     def test_publish_aggregate_rejects_workspace_as_destination(self) -> None:
-        target = benchmark.ROOT / "target"
+        target = ROOT / "target"
         target.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=target) as temporary:
             workspace = Path(temporary)
             with self.assertRaises(SystemExit):
-                benchmark.publish_aggregate(workspace, workspace)
+                publish_aggregate(workspace, workspace)
 
     def test_project_output_path_rejects_outside_destination(self) -> None:
         with self.assertRaises(SystemExit):
-            benchmark.project_output_path(
+            project_output_path(
                 Path("/tmp/outside-agent-ui-render"), "--publish-dir"
             )
 
@@ -63,14 +64,14 @@ class BenchmarkHarnessTests(unittest.TestCase):
             max_budget_usd=0.1,
             max_total_budget_usd=12.0,
         )
-        self.assertAlmostEqual(benchmark.validate_run_limits(limits, 60), 12.0)
+        self.assertAlmostEqual(validate_run_limits(limits, 60), 12.0)
         limits.max_total_budget_usd = 11.99
         with self.assertRaises(SystemExit):
-            benchmark.validate_run_limits(limits, 60)
+            validate_run_limits(limits, 60)
         limits.max_total_budget_usd = 12.0
         limits.max_workers = 0
         with self.assertRaises(SystemExit):
-            benchmark.validate_run_limits(limits, 60)
+            validate_run_limits(limits, 60)
 
 
 if __name__ == "__main__":

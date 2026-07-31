@@ -119,7 +119,7 @@ jobs:
       - run: cargo test --workspace --locked
       - name: Test repository Python tooling
         run: |
-          python3 -m unittest discover -s benchmarks/token-ab -p 'test_*.py'
+          python3 -m unittest discover -s benchmarks/token_ab -t . -p 'test_*.py'
           python3 -m unittest discover -s scripts/tests -p 'test_*.py'
       - uses: taiki-e/install-action@6a1bd70eaac3c8bdf093356838d7ee09fda951cf # v2.85.5
         with:

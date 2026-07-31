@@ -89,7 +89,7 @@ cargo +1.91.0 check --workspace --all-targets --locked
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
-python3 -m unittest discover -s benchmarks/token-ab -p 'test_*.py'
+python3 -m unittest discover -s benchmarks/token_ab -t . -p 'test_*.py'
 python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 cargo llvm-cov \
   --workspace \

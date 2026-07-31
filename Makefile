@@ -43,7 +43,7 @@ lint: typecheck ## Run Biome, rustfmt, and clippy checks.
 test: generate ## Run renderer, Rust, and benchmark harness tests.
 	(cd renderer-vue && bun run test)
 	cargo test --workspace --locked
-	python3 -m unittest discover -s benchmarks/token-ab -p 'test_*.py'
+	python3 -m unittest discover -s benchmarks/token_ab -t . -p 'test_*.py'
 	python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
 coverage: generate ## Enforce Rust and Vue coverage thresholds.
