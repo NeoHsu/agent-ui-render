@@ -3,7 +3,8 @@ use serde_json::Value;
 use crate::{diagnostic::ValidationReport, domain, options::Limits};
 
 use super::super::shared::{
-    is_alert_level, is_primitive, validate_count, validate_string_length, validate_unknown_fields,
+    is_alert_level, validate_markdown_sections, validate_metric_value, validate_optional_array,
+    validate_string_length, validate_total_markdown_chars, validate_unknown_fields,
 };
 
 pub(super) fn validate_normalized_metrics(
@@ -12,14 +13,16 @@ pub(super) fn validate_normalized_metrics(
     limits: &Limits,
     report: &mut ValidationReport,
 ) {
-    let Some(value) = value else {
+    let Some(metrics) = validate_optional_array(
+        value,
+        path,
+        "field 'metrics' must be an array when present",
+        limits.max_metrics,
+        "metrics",
+        report,
+    ) else {
         return;
     };
-    let Some(metrics) = value.as_array() else {
-        report.error(path, "field 'metrics' must be an array when present");
-        return;
-    };
-    validate_count(metrics.len(), limits.max_metrics, path, "metrics", report);
     for (index, metric) in metrics.iter().enumerate() {
         let metric_path = format!("{path}[{index}]");
         let Some(object) = metric.as_object() else {
@@ -46,27 +49,12 @@ pub(super) fn validate_normalized_metrics(
                 "metric label must be a string",
             );
         }
-        if let Some(value) = object.get("value") {
-            if !is_primitive(value) {
-                report.error(
-                    format!("{metric_path}.value"),
-                    "metric value must be string, number, boolean, or null",
-                );
-            } else if let Some(text) = value.as_str() {
-                validate_string_length(
-                    text,
-                    &format!("{metric_path}.value"),
-                    limits.max_string_chars,
-                    "metric value",
-                    report,
-                );
-            }
-        } else {
-            report.error(
-                format!("{metric_path}.value"),
-                "metric value must be string, number, boolean, or null",
-            );
-        }
+        validate_metric_value(
+            object.get("value"),
+            &format!("{metric_path}.value"),
+            limits,
+            report,
+        );
         if let Some(format) = object.get("format") {
             if let Some(format) = format.as_str() {
                 validate_string_length(
@@ -98,20 +86,15 @@ pub(super) fn validate_normalized_markdown(
     limits: &Limits,
     report: &mut ValidationReport,
 ) {
-    let Some(value) = value else {
-        return;
-    };
-    let Some(sections) = value.as_array() else {
-        report.error(path, "field 'markdown' must be an array when present");
-        return;
-    };
-    validate_count(
-        sections.len(),
-        limits.max_markdown_sections,
+    let Some(sections) = validate_markdown_sections(
+        value,
         path,
-        "markdown sections",
+        "field 'markdown' must be an array when present",
+        limits,
         report,
-    );
+    ) else {
+        return;
+    };
     let mut total_markdown_chars = 0usize;
     for (index, section) in sections.iter().enumerate() {
         let section_path = format!("{path}[{index}]");
@@ -152,15 +135,7 @@ pub(super) fn validate_normalized_markdown(
             );
         }
     }
-    if total_markdown_chars > limits.max_total_markdown_chars {
-        report.error(
-            path,
-            format!(
-                "total markdown length {total_markdown_chars} chars exceeds max {}",
-                limits.max_total_markdown_chars
-            ),
-        );
-    }
+    validate_total_markdown_chars(total_markdown_chars, path, limits, report);
 }
 
 pub(super) fn validate_normalized_alerts(
@@ -169,14 +144,16 @@ pub(super) fn validate_normalized_alerts(
     limits: &Limits,
     report: &mut ValidationReport,
 ) {
-    let Some(value) = value else {
+    let Some(alerts) = validate_optional_array(
+        value,
+        path,
+        "field 'alerts' must be an array when present",
+        limits.max_alerts,
+        "alerts",
+        report,
+    ) else {
         return;
     };
-    let Some(alerts) = value.as_array() else {
-        report.error(path, "field 'alerts' must be an array when present");
-        return;
-    };
-    validate_count(alerts.len(), limits.max_alerts, path, "alerts", report);
     for (index, alert) in alerts.iter().enumerate() {
         let alert_path = format!("{path}[{index}]");
         let Some(object) = alert.as_object() else {

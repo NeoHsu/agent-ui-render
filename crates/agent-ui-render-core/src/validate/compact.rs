@@ -8,35 +8,24 @@ use serde_json::{Map, Value};
 
 use crate::{
     diagnostic::ValidationReport,
-    domain,
     options::Limits,
     wire::{compact, v3},
 };
 
-use super::{
-    shared::{
-        validate_count, validate_dataset_totals, validate_presentation_options,
-        validate_string_array, validate_string_length, validate_token, validate_unknown_fields,
-    },
-    unsafe_content::collect_unsafe_string_paths,
+use super::shared::{
+    ContentTotals, add_methodology_chars, add_unsafe_content_errors, array_len,
+    validate_content_totals, validate_dataset_totals, validate_methodology,
+    validate_optional_strings, validate_panels_array, validate_presentation_options,
+    validate_string_array, validate_string_length, validate_theme_control,
+    validate_top_level_object, validate_unknown_fields,
 };
 use content::{validate_compact_alerts, validate_compact_markdown, validate_compact_metrics};
 use datasets::{validate_compact_datasets, validate_dictionaries};
 use views::validate_compact_views;
 
-#[derive(Debug, Clone, Default)]
-struct CompactContentTotals {
-    metrics: usize,
-    views: usize,
-    alerts: usize,
-    markdown_sections: usize,
-    markdown_chars: usize,
-}
-
 pub(super) fn validate_compact_report(value: &Value, limits: &Limits) -> ValidationReport {
     let mut report = ValidationReport::with_max_findings(limits.max_findings);
-    let Some(object) = value.as_object() else {
-        report.error("$", "top-level value must be an object");
+    let Some(object) = validate_top_level_object(value, &mut report) else {
         return report;
     };
 
@@ -74,7 +63,7 @@ pub(super) fn validate_compact_report(value: &Value, limits: &Limits) -> Validat
         &mut report,
     );
 
-    let mut totals = CompactContentTotals::default();
+    let mut totals = ContentTotals::default();
     add_compact_content_totals(object, &mut totals);
     if version == Some(v3::VERSION) {
         validate_compact_panels(
@@ -84,107 +73,13 @@ pub(super) fn validate_compact_report(value: &Value, limits: &Limits) -> Validat
             &mut totals,
             &mut report,
         );
-        validate_compact_totals(&totals, limits, &mut report);
+        validate_content_totals(&totals, limits, &mut report);
     }
 
-    let unsafe_paths = collect_unsafe_string_paths(value, report.remaining_error_capacity());
-    for path in unsafe_paths {
-        report.error(
-            path.clone(),
-            format!("unsafe UI/code content detected at {path}"),
-        );
-    }
+    add_unsafe_content_errors(value, &mut report);
 
     warn_for_unpresented_datasets(object, version, &totals, &mut report);
     report
-}
-
-fn validate_optional_strings(
-    object: &Map<String, Value>,
-    path: &str,
-    keys: &[&str],
-    limits: &Limits,
-    report: &mut ValidationReport,
-) {
-    for key in keys {
-        if let Some(item) = object.get(*key) {
-            if let Some(text) = item.as_str() {
-                validate_string_length(
-                    text,
-                    &format!("{path}.{key}"),
-                    limits.max_string_chars,
-                    &format!("field '{key}'"),
-                    report,
-                );
-            } else {
-                report.error(
-                    format!("{path}.{key}"),
-                    format!("field '{key}' must be a string when present"),
-                );
-            }
-        }
-    }
-}
-
-fn validate_theme_control(
-    object: &Map<String, Value>,
-    limits: &Limits,
-    report: &mut ValidationReport,
-) {
-    let Some(value) = object.get("themeControl") else {
-        return;
-    };
-    if object.contains_key("theme") {
-        report.error(
-            "$.themeControl",
-            "fields 'theme' and 'themeControl' are mutually exclusive",
-        );
-    }
-    let Some(control) = value.as_object() else {
-        report.error("$.themeControl", "field 'themeControl' must be an object");
-        return;
-    };
-    validate_unknown_fields("$.themeControl", control, v3::THEME_CONTROL_KEYS, report);
-    for key in v3::THEME_CONTROL_KEYS {
-        if !control.contains_key(*key) {
-            report.error(
-                format!("$.themeControl.{key}"),
-                format!("themeControl must include '{key}'"),
-            );
-        }
-    }
-    validate_token(
-        control,
-        "$.themeControl",
-        "light",
-        domain::THEME_CONTROL_LIGHT_THEMES,
-        report,
-    );
-    validate_token(
-        control,
-        "$.themeControl",
-        "dark",
-        domain::THEME_CONTROL_DARK_THEMES,
-        report,
-    );
-    validate_token(
-        control,
-        "$.themeControl",
-        "default",
-        domain::THEME_CONTROL_DEFAULTS,
-        report,
-    );
-    for key in v3::THEME_CONTROL_KEYS {
-        if let Some(text) = control.get(*key).and_then(Value::as_str) {
-            validate_string_length(
-                text,
-                &format!("$.themeControl.{key}"),
-                limits.max_string_chars,
-                "theme control value",
-                report,
-            );
-        }
-    }
 }
 
 fn validate_compact_content(
@@ -226,27 +121,14 @@ fn validate_compact_panels(
     value: Option<&Value>,
     datasets: &[super::shared::DatasetInfo],
     limits: &Limits,
-    totals: &mut CompactContentTotals,
+    totals: &mut ContentTotals,
     report: &mut ValidationReport,
 ) {
-    let Some(value) = value else {
-        report.error("$.panels", "version 3 requires field 'panels'");
+    let Some(panels) =
+        validate_panels_array(value, "version 3 requires field 'panels'", limits, report)
+    else {
         return;
     };
-    let Some(panels) = value.as_array() else {
-        report.error("$.panels", "field 'panels' must be an array");
-        return;
-    };
-    if panels.is_empty() {
-        report.error("$.panels", "field 'panels' must contain at least one panel");
-    }
-    validate_count(
-        panels.len(),
-        limits.max_panels,
-        "$.panels",
-        "panels",
-        report,
-    );
 
     let mut ids = BTreeSet::new();
     let mut labels = BTreeSet::new();
@@ -348,28 +230,6 @@ fn validate_panel_identity(
     }
 }
 
-fn validate_methodology(
-    value: Option<&Value>,
-    path: &str,
-    limits: &Limits,
-    report: &mut ValidationReport,
-) {
-    let Some(value) = value else {
-        return;
-    };
-    if let Some(text) = value.as_str() {
-        validate_string_length(
-            text,
-            path,
-            limits.max_markdown_section_chars,
-            "methodology",
-            report,
-        );
-    } else {
-        report.error(path, "methodology must be a string when present");
-    }
-}
-
 fn compact_panel_has_content(content: &Map<String, Value>) -> bool {
     ["s", "info"].iter().any(|key| {
         content
@@ -384,7 +244,7 @@ fn compact_panel_has_content(content: &Map<String, Value>) -> bool {
     })
 }
 
-fn add_compact_content_totals(object: &Map<String, Value>, totals: &mut CompactContentTotals) {
+fn add_compact_content_totals(object: &Map<String, Value>, totals: &mut ContentTotals) {
     totals.metrics = totals.metrics.saturating_add(array_len(object.get("m")));
     totals.views = totals.views.saturating_add(array_len(object.get("v")));
     totals.alerts = totals.alerts.saturating_add(array_len(object.get("a")));
@@ -397,10 +257,6 @@ fn add_compact_content_totals(object: &Map<String, Value>, totals: &mut CompactC
     totals.markdown_chars = totals
         .markdown_chars
         .saturating_add(view_methodology_chars(object.get("v")));
-}
-
-fn array_len(value: Option<&Value>) -> usize {
-    value.and_then(Value::as_array).map_or(0, Vec::len)
 }
 
 fn compact_markdown_chars(value: Option<&Value>) -> usize {
@@ -437,54 +293,10 @@ fn view_methodology_chars(value: Option<&Value>) -> usize {
         })
 }
 
-fn add_methodology_chars(value: Option<&Value>, totals: &mut CompactContentTotals) {
-    if let Some(text) = value.and_then(Value::as_str) {
-        totals.markdown_chars = totals.markdown_chars.saturating_add(text.chars().count());
-    }
-}
-
-fn validate_compact_totals(
-    totals: &CompactContentTotals,
-    limits: &Limits,
-    report: &mut ValidationReport,
-) {
-    validate_count(
-        totals.metrics,
-        limits.max_metrics,
-        "$",
-        "total metrics",
-        report,
-    );
-    validate_count(totals.views, limits.max_views, "$", "total views", report);
-    validate_count(
-        totals.alerts,
-        limits.max_alerts,
-        "$",
-        "total alerts",
-        report,
-    );
-    validate_count(
-        totals.markdown_sections,
-        limits.max_markdown_sections,
-        "$",
-        "total markdown sections",
-        report,
-    );
-    if totals.markdown_chars > limits.max_total_markdown_chars {
-        report.error(
-            "$",
-            format!(
-                "total markdown length {} chars exceeds max {}",
-                totals.markdown_chars, limits.max_total_markdown_chars
-            ),
-        );
-    }
-}
-
 fn warn_for_unpresented_datasets(
     object: &Map<String, Value>,
     version: Option<u64>,
-    totals: &CompactContentTotals,
+    totals: &ContentTotals,
     report: &mut ValidationReport,
 ) {
     let has_datasets = object

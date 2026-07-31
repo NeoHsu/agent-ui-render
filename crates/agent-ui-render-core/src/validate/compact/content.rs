@@ -3,8 +3,9 @@ use serde_json::Value;
 use crate::{diagnostic::ValidationReport, options::Limits, wire::compact};
 
 use super::super::shared::{
-    is_alert_level_code, is_base_or_dict_type_code, is_primitive, validate_count,
-    validate_string_length,
+    is_alert_level_code, is_base_or_dict_type_code, validate_markdown_sections,
+    validate_metric_value, validate_optional_array, validate_string_length,
+    validate_total_markdown_chars,
 };
 
 pub(super) fn validate_compact_metrics(
@@ -13,14 +14,16 @@ pub(super) fn validate_compact_metrics(
     limits: &Limits,
     report: &mut ValidationReport,
 ) {
-    let Some(value) = value else {
+    let Some(metrics) = validate_optional_array(
+        value,
+        path,
+        "field 'm' must be an array when present",
+        limits.max_metrics,
+        "metrics",
+        report,
+    ) else {
         return;
     };
-    let Some(metrics) = value.as_array() else {
-        report.error(path, "field 'm' must be an array when present");
-        return;
-    };
-    validate_count(metrics.len(), limits.max_metrics, path, "metrics", report);
     for (index, metric) in metrics.iter().enumerate() {
         let metric_path = format!("{path}[{index}]");
         let Some(tuple) = metric.as_array() else {
@@ -41,27 +44,7 @@ pub(super) fn validate_compact_metrics(
         } else {
             report.error(format!("{metric_path}[0]"), "metric label must be a string");
         }
-        if let Some(value) = tuple.get(1) {
-            if !is_primitive(value) {
-                report.error(
-                    format!("{metric_path}[1]"),
-                    "metric value must be string, number, boolean, or null",
-                );
-            } else if let Some(text) = value.as_str() {
-                validate_string_length(
-                    text,
-                    &format!("{metric_path}[1]"),
-                    limits.max_string_chars,
-                    "metric value",
-                    report,
-                );
-            }
-        } else {
-            report.error(
-                format!("{metric_path}[1]"),
-                "metric value must be string, number, boolean, or null",
-            );
-        }
+        validate_metric_value(tuple.get(1), &format!("{metric_path}[1]"), limits, report);
         if let Some(format) = tuple.get(2).filter(|value| !value.is_null()) {
             if let Some(format) = format.as_str() {
                 validate_string_length(
@@ -144,14 +127,16 @@ pub(super) fn validate_compact_alerts(
     limits: &Limits,
     report: &mut ValidationReport,
 ) {
-    let Some(value) = value else {
+    let Some(alerts) = validate_optional_array(
+        value,
+        path,
+        "field 'a' must be an array when present",
+        limits.max_alerts,
+        "alerts",
+        report,
+    ) else {
         return;
     };
-    let Some(alerts) = value.as_array() else {
-        report.error(path, "field 'a' must be an array when present");
-        return;
-    };
-    validate_count(alerts.len(), limits.max_alerts, path, "alerts", report);
     for (index, alert) in alerts.iter().enumerate() {
         let alert_path = format!("{path}[{index}]");
         let Some(tuple) = alert.as_array() else {
@@ -206,20 +191,15 @@ pub(super) fn validate_compact_markdown(
     limits: &Limits,
     report: &mut ValidationReport,
 ) {
-    let Some(value) = value else {
-        return;
-    };
-    let Some(sections) = value.as_array() else {
-        report.error(path, "field 'md' must be an array when present");
-        return;
-    };
-    validate_count(
-        sections.len(),
-        limits.max_markdown_sections,
+    let Some(sections) = validate_markdown_sections(
+        value,
         path,
-        "markdown sections",
+        "field 'md' must be an array when present",
+        limits,
         report,
-    );
+    ) else {
+        return;
+    };
     let mut total_markdown_chars = 0usize;
     for (index, section) in sections.iter().enumerate() {
         let section_path = format!("{path}[{index}]");
@@ -249,13 +229,5 @@ pub(super) fn validate_compact_markdown(
             }
         }
     }
-    if total_markdown_chars > limits.max_total_markdown_chars {
-        report.error(
-            path,
-            format!(
-                "total markdown length {total_markdown_chars} chars exceeds max {}",
-                limits.max_total_markdown_chars
-            ),
-        );
-    }
+    validate_total_markdown_chars(total_markdown_chars, path, limits, report);
 }

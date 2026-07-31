@@ -2,7 +2,14 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Map, Value};
 
-use crate::{diagnostic::ValidationReport, domain, options::Limits, wire::compact};
+use crate::{
+    diagnostic::ValidationReport,
+    domain,
+    options::Limits,
+    wire::{compact, v3},
+};
+
+use super::unsafe_content::collect_unsafe_string_paths;
 
 #[derive(Debug, Clone)]
 pub(super) struct ColumnInfo {
@@ -24,6 +31,230 @@ pub(super) struct ValidatedRows {
     pub(super) rows: Vec<Vec<Value>>,
     pub(super) row_count: usize,
     pub(super) cell_count: usize,
+}
+
+#[derive(Debug, Clone, Default)]
+pub(super) struct ContentTotals {
+    pub(super) metrics: usize,
+    pub(super) views: usize,
+    pub(super) alerts: usize,
+    pub(super) markdown_sections: usize,
+    pub(super) markdown_chars: usize,
+}
+
+pub(super) fn validate_top_level_object<'a>(
+    value: &'a Value,
+    report: &mut ValidationReport,
+) -> Option<&'a Map<String, Value>> {
+    let Some(object) = value.as_object() else {
+        report.error("$", "top-level value must be an object");
+        return None;
+    };
+    Some(object)
+}
+
+pub(super) fn add_unsafe_content_errors(value: &Value, report: &mut ValidationReport) {
+    let unsafe_paths = collect_unsafe_string_paths(value, report.remaining_error_capacity());
+    for path in unsafe_paths {
+        report.error(
+            path.clone(),
+            format!("unsafe UI/code content detected at {path}"),
+        );
+    }
+}
+
+pub(super) fn validate_panels_array<'a>(
+    value: Option<&'a Value>,
+    required_error: &str,
+    limits: &Limits,
+    report: &mut ValidationReport,
+) -> Option<&'a [Value]> {
+    let Some(value) = value else {
+        report.error("$.panels", required_error);
+        return None;
+    };
+    let Some(panels) = value.as_array() else {
+        report.error("$.panels", "field 'panels' must be an array");
+        return None;
+    };
+    if panels.is_empty() {
+        report.error("$.panels", "field 'panels' must contain at least one panel");
+    }
+    validate_count(
+        panels.len(),
+        limits.max_panels,
+        "$.panels",
+        "panels",
+        report,
+    );
+    Some(panels)
+}
+
+pub(super) fn validate_optional_strings(
+    object: &Map<String, Value>,
+    path: &str,
+    keys: &[&str],
+    limits: &Limits,
+    report: &mut ValidationReport,
+) {
+    for key in keys {
+        if let Some(item) = object.get(*key) {
+            if let Some(text) = item.as_str() {
+                validate_string_length(
+                    text,
+                    &format!("{path}.{key}"),
+                    limits.max_string_chars,
+                    &format!("field '{key}'"),
+                    report,
+                );
+            } else {
+                report.error(
+                    format!("{path}.{key}"),
+                    format!("field '{key}' must be a string when present"),
+                );
+            }
+        }
+    }
+}
+
+pub(super) fn validate_theme_control(
+    object: &Map<String, Value>,
+    limits: &Limits,
+    report: &mut ValidationReport,
+) {
+    let Some(value) = object.get("themeControl") else {
+        return;
+    };
+    if object.contains_key("theme") {
+        report.error(
+            "$.themeControl",
+            "fields 'theme' and 'themeControl' are mutually exclusive",
+        );
+    }
+    let Some(control) = value.as_object() else {
+        report.error("$.themeControl", "field 'themeControl' must be an object");
+        return;
+    };
+    validate_unknown_fields("$.themeControl", control, v3::THEME_CONTROL_KEYS, report);
+    for key in v3::THEME_CONTROL_KEYS {
+        if !control.contains_key(*key) {
+            report.error(
+                format!("$.themeControl.{key}"),
+                format!("themeControl must include '{key}'"),
+            );
+        }
+    }
+    validate_token(
+        control,
+        "$.themeControl",
+        "light",
+        domain::THEME_CONTROL_LIGHT_THEMES,
+        report,
+    );
+    validate_token(
+        control,
+        "$.themeControl",
+        "dark",
+        domain::THEME_CONTROL_DARK_THEMES,
+        report,
+    );
+    validate_token(
+        control,
+        "$.themeControl",
+        "default",
+        domain::THEME_CONTROL_DEFAULTS,
+        report,
+    );
+    for key in v3::THEME_CONTROL_KEYS {
+        if let Some(text) = control.get(*key).and_then(Value::as_str) {
+            validate_string_length(
+                text,
+                &format!("$.themeControl.{key}"),
+                limits.max_string_chars,
+                "theme control value",
+                report,
+            );
+        }
+    }
+}
+
+pub(super) fn validate_methodology(
+    value: Option<&Value>,
+    path: &str,
+    limits: &Limits,
+    report: &mut ValidationReport,
+) {
+    let Some(value) = value else {
+        return;
+    };
+    if let Some(text) = value.as_str() {
+        validate_string_length(
+            text,
+            path,
+            limits.max_markdown_section_chars,
+            "methodology",
+            report,
+        );
+    } else {
+        report.error(path, "methodology must be a string when present");
+    }
+}
+
+pub(super) fn array_len(value: Option<&Value>) -> usize {
+    value.and_then(Value::as_array).map_or(0, Vec::len)
+}
+
+pub(super) fn add_methodology_chars(value: Option<&Value>, totals: &mut ContentTotals) {
+    if let Some(text) = value.and_then(Value::as_str) {
+        totals.markdown_chars = totals.markdown_chars.saturating_add(text.chars().count());
+    }
+}
+
+pub(super) fn validate_content_totals(
+    totals: &ContentTotals,
+    limits: &Limits,
+    report: &mut ValidationReport,
+) {
+    validate_count(
+        totals.metrics,
+        limits.max_metrics,
+        "$",
+        "total metrics",
+        report,
+    );
+    validate_count(totals.views, limits.max_views, "$", "total views", report);
+    validate_count(
+        totals.alerts,
+        limits.max_alerts,
+        "$",
+        "total alerts",
+        report,
+    );
+    validate_count(
+        totals.markdown_sections,
+        limits.max_markdown_sections,
+        "$",
+        "total markdown sections",
+        report,
+    );
+    validate_total_markdown_chars(totals.markdown_chars, "$", limits, report);
+}
+
+pub(super) fn validate_total_markdown_chars(
+    total: usize,
+    path: &str,
+    limits: &Limits,
+    report: &mut ValidationReport,
+) {
+    if total > limits.max_total_markdown_chars {
+        report.error(
+            path,
+            format!(
+                "total markdown length {total} chars exceeds max {}",
+                limits.max_total_markdown_chars
+            ),
+        );
+    }
 }
 
 pub(super) fn validate_presentation_options(
@@ -145,6 +376,63 @@ pub(super) fn validate_dataset_totals<'a>(
         });
     validate_count(rows, limits.max_total_rows, path, "total rows", report);
     validate_count(cells, limits.max_total_cells, path, "total cells", report);
+}
+
+pub(super) fn validate_metric_value(
+    value: Option<&Value>,
+    path: &str,
+    limits: &Limits,
+    report: &mut ValidationReport,
+) {
+    if let Some(value) = value {
+        if !is_primitive(value) {
+            report.error(
+                path,
+                "metric value must be string, number, boolean, or null",
+            );
+        } else if let Some(text) = value.as_str() {
+            validate_string_length(text, path, limits.max_string_chars, "metric value", report);
+        }
+    } else {
+        report.error(
+            path,
+            "metric value must be string, number, boolean, or null",
+        );
+    }
+}
+
+pub(super) fn validate_optional_array<'a>(
+    value: Option<&'a Value>,
+    path: &str,
+    type_error: &str,
+    max: usize,
+    label: &str,
+    report: &mut ValidationReport,
+) -> Option<&'a [Value]> {
+    let value = value?;
+    let Some(items) = value.as_array() else {
+        report.error(path, type_error);
+        return None;
+    };
+    validate_count(items.len(), max, path, label, report);
+    Some(items)
+}
+
+pub(super) fn validate_markdown_sections<'a>(
+    value: Option<&'a Value>,
+    path: &str,
+    type_error: &str,
+    limits: &Limits,
+    report: &mut ValidationReport,
+) -> Option<&'a [Value]> {
+    validate_optional_array(
+        value,
+        path,
+        type_error,
+        limits.max_markdown_sections,
+        "markdown sections",
+        report,
+    )
 }
 
 pub(super) fn validate_string_array(
