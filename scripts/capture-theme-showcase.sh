@@ -2,26 +2,11 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=lib/browser.sh
+source "$ROOT/scripts/lib/browser.sh"
 cd "$ROOT"
 
-CHROME="${CHROME_BIN:-}"
-if [[ -z "$CHROME" ]]; then
-	for candidate in \
-		google-chrome \
-		google-chrome-stable \
-		chromium \
-		chromium-browser \
-		"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"; do
-		if command -v "$candidate" >/dev/null 2>&1; then
-			CHROME="$(command -v "$candidate")"
-			break
-		fi
-		if [[ -x "$candidate" ]]; then
-			CHROME="$candidate"
-			break
-		fi
-	done
-fi
+CHROME="$(find_chrome)"
 if [[ -z "$CHROME" ]]; then
 	echo "theme showcase capture failed: Chrome/Chromium not found" >&2
 	exit 2
