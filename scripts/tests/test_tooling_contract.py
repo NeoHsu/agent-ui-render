@@ -81,7 +81,10 @@ class ToolingContractTests(unittest.TestCase):
         for job in ("quality", "renderer", "coverage", "integration"):
             self.assertIn(f"\n  {job}:\n", self.ci)
         platform_job = self.ci.split("\n  platform-test:\n", 1)[1]
-        self.assertNotIn("oven-sh/setup-bun", platform_job)
+        self.assertIn("oven-sh/setup-bun", platform_job)
+        self.assertIn(f"bun-version: {tools['bun']}", platform_job)
+        self.assertIn("working-directory: renderer-vue", platform_job)
+        self.assertIn("bun install --frozen-lockfile", platform_job)
 
     def test_release_repeats_security_gates(self) -> None:
         tools = self.config["tools"]
