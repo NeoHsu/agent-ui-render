@@ -89,7 +89,7 @@ before validation and rendering.
 A matching Rust validator checks field types, bounds, choices, defaults and
 references for two fixed local computations. It rejects unknown fields and
 unsafe text. No input specifies a handler, submit destination or expression.
-Drafts stay in the host component. Only explicit confirmation returns the
+Drafts stay in the host component (the Bot for Discord). Only explicit confirmation returns the
 reviewed text, with no extra prompt, action or submission URL.
 
 - Pi returns a tool result. Cancellation drops answers. A noninteractive
@@ -101,6 +101,14 @@ reviewed text, with no extra prompt, action or submission URL.
   tool input, can pin the absolute `AGENT_UI_RENDER_CLI` executable. An invalid
   pin does not fall back to searching `PATH`. HTTP binds to loopback, checks Host and
   Origin and is not an authentication service.
+- Discord submissions reach Discord and the trusted Bot **before** review;
+  they are not device-local. The Bot must authenticate events, check membership
+  and scope each time, and route by card. The adapter rejects missing private
+  delivery, issues only user-specific modals or ephemeral replies, and consumes
+  the current review once. Never forward the response envelope, drafts, logs
+  or default values to an AI. Forward only the separate `confirmed` string.
+  The Bot owns transport, retries/deduplication and any model reply visibility.
+  [Session and trust limits](../integrations/discord/README.md) apply.
 - The optional Vue component runs **inside a trusted application**. Its Shadow
   DOM scopes CSS, not access to input. Validate definitions on the trusted side
   before mounting; a TypeScript type is not validation. Only the integrating
@@ -114,7 +122,11 @@ supply secrets or sensitive data. See the [shared contract](../integrations/mcp-
 
 Image paths are generated geometry only, not payload-defined SVG, HTML, remote
 images or scripts. Raster size is capped at 1024 × 1024 per image. Use trusted
-system fonts; no payload supplies a path, font or URL.
+system fonts; no payload supplies a path, font or URL. Report embeds and PNGs
+(including alt text and fallback source rows) are **not private** by default.
+Filter inputs for the intended audience before rendering; the Bot controls
+access, attachment upload and retention. Do not post a private preview to a
+channel if a private response fails.
 
 ## Runtime guardrails
 

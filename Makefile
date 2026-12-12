@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev generate generated-check version-check performance-check dist-smoke-check screenshot-check typecheck msrv lint test pi-test pi-host-test mcp-setup mcp-serve mcp-test mcp-smoke claude-code-smoke vscode-smoke chatgpt-setup chatgpt-serve chatgpt-test chatgpt-smoke coverage audit deny secrets-check security-check docs-check examples-check workflow-check workflow-security-check check pr-check verify-release visual-smoke showcase-screenshots v3-showcase-screenshots interaction-smoke clean
+.PHONY: help setup dev generate generated-check version-check performance-check dist-smoke-check screenshot-check typecheck msrv lint test discord-test pi-test pi-host-test mcp-setup mcp-serve mcp-test mcp-smoke claude-code-smoke vscode-smoke chatgpt-setup chatgpt-serve chatgpt-test chatgpt-smoke coverage audit deny secrets-check security-check docs-check examples-check workflow-check workflow-security-check check pr-check verify-release visual-smoke showcase-screenshots v3-showcase-screenshots interaction-smoke clean
 
 help: ## Show available project commands.
 	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z0-9_-]+:.*##/ {printf "%-20s %s\n", $$1, $$2}' Makefile
@@ -40,6 +40,11 @@ lint: typecheck ## Run Biome, rustfmt, and clippy checks.
 	cargo fmt --all -- --check
 	cargo clippy --workspace --all-targets --locked -- -D warnings
 
+discord-test: ## Check Discord messages, attachments and private forms without a Bot token.
+	cargo build --locked -p agent-ui-render
+	(cd integrations/discord && bun install --frozen-lockfile --ignore-scripts && bun run typecheck)
+	AGENT_UI_RENDER_CLI="$(abspath $(or $(CARGO_TARGET_DIR),target))/debug/agent-ui-render" bun test ./integrations/discord/tests
+
 pi-test: ## Test the optional Pi inline report adapter against this checkout's Rust planner.
 	cargo build --locked -p agent-ui-render
 	PATH="$${CARGO_TARGET_DIR:-$(CURDIR)/target}/debug:$$PATH" bun test integrations/pi/tests
@@ -76,7 +81,7 @@ mcp-smoke: mcp-test ## Exercise the MCP Apps widget and SDK host bridge in sandb
 	CHROME_BIN="$$(bash -c 'source scripts/lib/browser.sh; find_chrome')" \
 		PATH="$${CARGO_TARGET_DIR:-$(CURDIR)/target}/debug:$$PATH" bun integrations/mcp-apps/tests/widget.smoke.ts
 
-test: generate pi-test ## Run renderer, Rust, chat adapter, and benchmark harness tests.
+test: generate pi-test discord-test ## Run renderer, Rust, chat adapter, and benchmark harness tests.
 	(cd renderer-vue && bun run test)
 	cargo test --workspace --locked
 	python3 -m unittest discover -s benchmarks/token_ab -t . -p 'test_*.py'

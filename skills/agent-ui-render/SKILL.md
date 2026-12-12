@@ -132,13 +132,18 @@ The tables in this file are a quick reference only. Full semantics live in:
   agent-ui-render render static-html <input.json> <output.html>
   ```
 
-- **Explicit PNG export:** check `agent-ui-render render --help`
+- **Explicit PNG or Discord report export:** check `agent-ui-render render --help`
   for support. Use one single-measure `t` or `b` for a PNG, with complete values
-  and unique ranking labels. Return the requested artifact; do not upload it or request a token.
+  and unique ranking labels. A Discord export can also contain metrics and
+  records. Return the requested artifact; do not upload it or request a token.
 
   ```bash
   agent-ui-render render png <input.json> <output.png>
+  agent-ui-render render discord <input.json> <output.json>
   ```
+
+  Discord forms are separate: a trusted Bot receives edits for private review.
+  Only confirmed answers may be used, never a preview or default.
 
 - **Vue component/developer mode:** run:
 

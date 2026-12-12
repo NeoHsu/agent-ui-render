@@ -256,15 +256,24 @@ Ask for a forecast with a growth slider. `show_form` accepts keyboard input
 and updates the result locally. Use `Ctrl+S` to review, `y` to return the
 reviewed text to the agent, or `Esc` to cancel. See [Pi controls and limits](integrations/pi/README.md).
 
-## PNG export
+## PNG export and Discord Bots
 
 ```bash
 cargo build --locked -p agent-ui-render
 ./target/debug/agent-ui-render render png examples/revenue-overview.input.json trend.png
+./target/debug/agent-ui-render render discord examples/revenue-overview.input.json message.json --theme dark
 ```
 
-Generate a single trend or signed ranking without a browser. Install a local font such
+Generate a single trend or signed ranking without a browser. The Discord
+command packages native metric and record embeds with PNG attachments for
+**your existing Bot**; it does not post anything. Install a local font such
 as Noto Sans CJK TC for Chinese charts. See [image options](docs/cli-reference.md#render-png).
+
+The [Discord form adapter](integrations/discord/README.md) turns the shared
+form contract into buttons and paged modals. The Bot receives entries and
+calculates privately, without an LLM. Only an explicit confirmation yields
+text for AI. `make discord-test` exercises synthetic events locally, not a
+live Discord client. No account, tunnel or Bot token is required.
 
 ## Other MCP clients and Vue hosts
 
@@ -387,6 +396,7 @@ agent-ui-render plan <input.json> [output.json]
 agent-ui-render render html <input.json> <output.html>
 agent-ui-render render static-html <input.json> <output.html>
 agent-ui-render render png <input.json> <output.png> [--view 1] [--theme light|dark] [--width 912]
+agent-ui-render render discord <input.json> [output.json] [--theme light|dark] [--width 912]
 agent-ui-render render vue <input.json> <output.vue>
 agent-ui-render skill check [<skill-dir>] [--discover]
 agent-ui-render schema print \

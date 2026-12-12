@@ -61,9 +61,9 @@ fn invalid_input_or_unsupported_view_preserves_output() -> Result<(), Box<dyn st
         &input,
         r#"{"version":1,"t":"<script>alert(1)</script>","m":[["M",1,"n"]]}"#,
     )?;
-    {
+    for target in ["discord", "png"] {
         let result = Command::new(CLI)
-            .args(["render", "png"])
+            .args(["render", target])
             .arg(&input)
             .arg(&output)
             .output()?;
@@ -71,5 +71,23 @@ fn invalid_input_or_unsupported_view_preserves_output() -> Result<(), Box<dyn st
         assert!(result.stdout.is_empty());
     }
     assert_eq!(fs::read_to_string(output)?, "previous");
+    Ok(())
+}
+
+#[test]
+fn discord_advanced_views_are_labeled_not_drawn() -> Result<(), Box<dyn std::error::Error>> {
+    let temp = tempfile::tempdir()?;
+    let input = temp.path().join("in.json");
+    write_v3_payload(&input, true)?;
+    let output = Command::new(CLI)
+        .args(["render", "discord"])
+        .arg(&input)
+        .output()?;
+    assert!(output.status.success());
+    let json: serde_json::Value = serde_json::from_slice(&output.stdout)?;
+    assert_eq!(json["files"], serde_json::json!([]));
+    let body = json["payload_json"]["embeds"].to_string();
+    assert!(body.contains("Overview") && body.contains("Source rows, no chart"));
+    assert!(body.contains("Synthetic records"));
     Ok(())
 }

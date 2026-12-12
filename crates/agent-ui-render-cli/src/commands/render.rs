@@ -11,13 +11,14 @@ use agent_ui_render_core::{
 };
 
 use crate::{
-    cli::{GlobalArgs, ImageArgs, PngCommand, RenderFileCommand, VueRenderCommand},
+    cli::{DiscordCommand, GlobalArgs, ImageArgs, PngCommand, RenderFileCommand, VueRenderCommand},
     file_io::{atomic_write_bytes, atomic_write_text, replace_vue_handoff},
     output::{print_human_message, write_stdout_bytes},
 };
 
 use super::common::{
     read_json, runtime_config, validated_normalized_payload, warn_if_large_output,
+    write_json_or_stdout,
 };
 
 pub(crate) fn render_html(command: &RenderFileCommand, global: &GlobalArgs) -> anyhow::Result<()> {
@@ -60,6 +61,13 @@ pub(crate) fn render_png(command: &PngCommand, global: &GlobalArgs) -> anyhow::R
         }
     }
     Ok(())
+}
+
+pub(crate) fn render_discord(command: &DiscordCommand, global: &GlobalArgs) -> anyhow::Result<()> {
+    let (report, _, _) = validated_render_input(&command.io.input, global)?;
+    let message = render::render_discord(&report, image_options(&command.image))
+        .map_err(anyhow::Error::msg)?;
+    write_json_or_stdout(command.io.output_path.as_deref(), &message, global.pretty)
 }
 
 pub(crate) fn render_vue(command: &VueRenderCommand, global: &GlobalArgs) -> anyhow::Result<()> {

@@ -9,7 +9,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- Added offline `render png` charts.
+- Added offline `render png` charts, `render discord` message and attachment
+  output, and an optional Discord Bot adapter for private form review.
 - Added Cargo dependency policy, source-tree secret scanning, GitHub Actions security auditing,
   discoverable pinned development tools, and repository contract tests.
 - Added direct coverage for trusted Vega compilation, keyboard accessibility, chart data sizing,

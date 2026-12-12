@@ -107,7 +107,7 @@ fn label(column: &Column, value: &serde_json::Value) -> Result<String, &'static 
     Ok(plain(&cell_plain(Some(value)), 80))
 }
 
-// A shortened raster label
+// Keep full values in the attachment description. A shortened raster label
 // always carries a visible approximation mark, including for tiny fractions.
 fn tick(n: f64, percent: bool, signed: bool, exact: &str) -> String {
     if exact.len() <= 10 {
@@ -129,6 +129,7 @@ fn tick(n: f64, percent: bool, signed: bool, exact: &str) -> String {
 
 struct Point {
     name: String,
+    value: String,
     tick: String,
     position: f32,
     fraction: f32,
@@ -233,6 +234,7 @@ impl Chart {
             points.push(Point {
                 name: label(&ds.columns[x], &ds.rows[i][x])?,
                 tick: tick(values[i], percent, !line, &value),
+                value,
                 position: if values.len() == 1 {
                     0.5
                 } else {
@@ -267,6 +269,20 @@ impl Chart {
         }
         let kind = if self.line { "Sample" } else { "Top" };
         format!("{kind} {} / {}", self.points.len(), self.total)
+    }
+
+    pub fn description(&self) -> String {
+        let facts = self
+            .points
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| {
+                !self.line || self.points.len() <= 3 || *i == 0 || *i + 1 == self.points.len()
+            })
+            .map(|(_, p)| format!("{}: {}", p.name, p.value))
+            .collect::<Vec<_>>();
+        let heading = format!("{} · {} {}", self.title, self.measure, self.note());
+        format!("{}\n{}", heading.trim_end(), facts.join(" | "))
     }
 }
 
@@ -304,7 +320,7 @@ mod tests {
         let get = |r: &Report| Chart::new(r, None, &r.views[0]);
         let c = get(&r).unwrap();
         assert_eq!(c.zero, 0.125);
-        assert_eq!(c.points[0].tick, "+35");
+        assert_eq!(c.points[0].value, "+35");
         assert_eq!(c.points[1].fraction, c.zero);
         assert_eq!(c.points[2].fraction, 0.0);
         r.datasets.get_mut("d").unwrap().rows[0][0] = json!("c");

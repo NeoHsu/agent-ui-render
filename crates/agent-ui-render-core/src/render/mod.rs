@@ -1,4 +1,5 @@
 mod assets;
+mod discord;
 mod formatting;
 mod png_chart;
 mod static_charts;
@@ -9,6 +10,7 @@ pub use assets::{
     render_vue_html_shell_with_theme_tokens, render_vue_html_shell_with_theme_tokens_and_language,
     render_vue_wrapper, render_vue_wrapper_with_theme_tokens, vue_handoff_files,
 };
+pub use discord::render_discord;
 pub use formatting::escape_html;
 pub use png_chart::{ImageOptions, render_png};
 pub use static_html::{

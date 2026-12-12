@@ -130,6 +130,11 @@ local calculations and review text. Hosts own draft lifetime and delivery:
   binary, independent of the client's `PATH`. HTTP origin checks are separate
   from sandbox identity: `integrations/chatgpt/` adds the ChatGPT template
   alias and optional widget domain; standard MCP Apps omit that domain.
+- `integrations/discord/` is a local, optional Bot-side adapter, not a Bot
+  framework. It converts validated forms to native modals, scopes drafts
+  per authorized actor, and returns reviewed text separately from the
+  ephemeral Discord response. It reuses the shared answers and calculation
+  functions via TypeScript or a JSON Lines pipe. See the [integration contract](../integrations/discord/README.md).
 - `integrations/web/` provides DOM controls and SVG charts without a host SDK.
   The MCP widget and optional `renderer-vue/interactive/AgentForm.vue` use
   those controls. Neither is imported by `renderer-vue/src` or shipped in the
@@ -234,10 +239,13 @@ decision.
 | Static HTML | `render static-html` | None | Rust no-JS fallback |
 | Vue handoff | `render vue` | Vue app build | Source handoff |
 | Chart PNG | `render png` | Local system fonts | One semantic trend or signed ranking |
+| Discord report | `render discord` | Local fonts for charts | Native message plus base64 files, no transport |
 
 `render/png_chart` consumes normalized views and the existing chart helpers,
 not authored SVG or HTML. `fontdb` discovers installed faces, `swash` draws
 outline text and trusted path geometry, and `png` encodes a bounded RGB image.
+`render/discord.rs` pairs those bytes with a native message. Neither report
+command needs the TypeScript form adapter, a browser, or a platform SDK.
 
 The default HTML is not SSR. It embeds normalized payload JSON plus the bundled
 Vue renderer. Reports without governed advanced chart views receive

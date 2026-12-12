@@ -2,7 +2,7 @@ use std::{io::Cursor, num::NonZeroUsize};
 
 use agent_ui_render_core::{
     normalize_report,
-    render::{ImageOptions, render_png},
+    render::{ImageOptions, render_discord, render_png},
 };
 use serde_json::json;
 
@@ -29,4 +29,63 @@ fn rendered_pixels_on_both_sides_of_the_same_axis() {
     assert_eq!(rgb(160, 120), paper);
     assert_eq!(rgb(120, 151), [255, 134, 116]);
     assert_eq!(rgb(160, 151), paper);
+}
+
+#[test]
+fn long_series_is_sampled_not_rounded_before_plotting() {
+    let rows = (0..80)
+        .map(|i| {
+            json!([
+                format!("Month {i}"),
+                if i == 55 {
+                    230000.0
+                } else {
+                    100000.0 + f64::from(i).sin() * 25000.0
+                }
+            ])
+        })
+        .collect::<Vec<_>>();
+    let input = json!({"version":1,"d":[["d",[["k","s"],["n","n"]],rows]],"v":[["t",0,0,[1]]]});
+    let report = normalize_report(&input).unwrap().input;
+    let image = render_discord(
+        &report,
+        ImageOptions {
+            width: 320,
+            dark: false,
+        },
+    )
+    .unwrap();
+    let alt = image["payload_json"]["attachments"][0]["description"]
+        .as_str()
+        .unwrap();
+    assert!(alt.contains("Sample 24 / 80") && alt.contains("Month 79"));
+    assert_eq!(
+        image["payload_json"]["embeds"][0]["image"]["url"],
+        "attachment://chart-0.png"
+    );
+}
+
+#[test]
+fn native_preview_has_bounded_content_and_only_requested_columns() {
+    let input = json!({"version":1,"t":"@everyone","d":[["d",[["k","s"],["n","n"],["private","s"]],[["a",42,"hidden"]]]],"v":[["r",0,[0,1]]]});
+    let mut report = normalize_report(&input).unwrap().input;
+    report.insights = vec!["```@everyone".repeat(200); 4];
+    report.assumptions = vec!["outside preview".into()];
+    let preview = render_discord(
+        &report,
+        ImageOptions {
+            width: 456,
+            dark: false,
+        },
+    )
+    .unwrap();
+    let message = &preview["payload_json"];
+    let text = message.to_string();
+    assert_eq!(message["allowed_mentions"]["parse"], json!([]));
+    assert_eq!(preview["files"], json!([]));
+    assert!(text.contains("a | 42") && text.contains("1 additional block not previewed"));
+    assert!(
+        !text.contains("hidden") && !text.contains("outside preview") && !text.contains("```@")
+    );
+    assert!(text.encode_utf16().count() < 6000);
 }

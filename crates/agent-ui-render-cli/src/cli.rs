@@ -95,6 +95,8 @@ pub enum RenderTarget {
     StaticHtml(RenderFileCommand),
     /// Write a single trend or ranking chart as PNG
     Png(PngCommand),
+    /// Write a Discord message envelope with inline base64 PNG attachments
+    Discord(DiscordCommand),
     /// Write Vue SFC wrapper plus agent-ui-renderer/ handoff bundle
     Vue(VueRenderCommand),
 }
@@ -116,6 +118,14 @@ pub struct PngCommand {
     /// One-based view position, global views then each panel's views
     #[arg(long, default_value = "1")]
     pub view: std::num::NonZeroUsize,
+    #[command(flatten)]
+    pub image: ImageArgs,
+}
+
+#[derive(Debug, Args)]
+pub struct DiscordCommand {
+    #[command(flatten)]
+    pub io: IoCommand,
     #[command(flatten)]
     pub image: ImageArgs,
 }
