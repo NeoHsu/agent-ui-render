@@ -168,6 +168,8 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Install actionlint
         run: go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+      - name: Test Pi reports and forms against Rust and Pi terminal components
+        run: make pi-host-test
       - name: Validate repository contracts
         run: |
           ./scripts/check-workflows.sh

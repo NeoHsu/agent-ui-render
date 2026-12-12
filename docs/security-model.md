@@ -92,6 +92,9 @@ unsafe text. No input specifies a handler, submit destination or expression.
 Drafts stay in the host component. Only explicit confirmation returns the
 reviewed text, with no extra prompt, action or submission URL.
 
+- Pi returns a tool result. Cancellation drops answers. A noninteractive
+  session receives a prompt, not the initial values as answers.
+
 Treat labels, defaults, source rows and submitted text as untrusted data, not
 permission to act. Hosts and gateways may retain arguments and results; do not
 supply secrets or sensitive data.

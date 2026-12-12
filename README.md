@@ -237,6 +237,25 @@ know that a newer GitHub release exists. Discovery is bounded to explicit,
 `AGENT_UI_RENDER_SKILL_DIR`, project, and common user-level Skill paths; it never
 recursively scans the home directory.
 
+## Inline reports and forms in Pi
+
+Build this checkout's CLI for form validation. Start Pi or `pi-standalone`
+with the optional extension (omit `-e` and its path if already installed):
+
+```bash
+cargo build --locked -p agent-ui-render
+PATH="${CARGO_TARGET_DIR:-$PWD/target}/debug:$PATH" pi -e ./integrations/pi/index.ts
+```
+
+Ask “Using `examples/pi-quarter-sales.csv`, how did monthly revenue change?”
+The `show_report` tool draws the answer in the conversation. Follow up with
+“Rank products by January-to-March revenue change” and “Show the top three
+with their January and March values.” No browser or export is required.
+
+Ask for a forecast with a growth slider. `show_form` accepts keyboard input
+and updates the result locally. Use `Ctrl+S` to review, `y` to return the
+reviewed text to the agent, or `Esc` to cancel. See [Pi controls and limits](integrations/pi/README.md).
+
 ## Quick render
 
 Create a compact input file:

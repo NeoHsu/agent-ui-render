@@ -120,8 +120,10 @@ crates or offline renderer. `integrations/shared/planner.ts` pipes compact
 reports to `plan` and **separate** form definitions to `validate-chat-form`.
 It returns a bounded report snapshot or a validated form, never UI code.
 `integrations/shared/` owns the host-independent series, answers, checks,
-local calculations and review text. Hosts own draft lifetime and delivery.
+local calculations and review text. Hosts own draft lifetime and delivery:
 
+- `integrations/pi/` draws native terminal charts and edits forms in the Pi
+  editor slot. Only confirmation resolves the tool with answers.
 ## Repository map
 
 ```text

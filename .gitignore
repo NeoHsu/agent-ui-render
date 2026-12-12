@@ -1,6 +1,7 @@
 /target
 /node_modules
 /renderer-vue/node_modules
+/integrations/pi/node_modules
 /.pi/
 __pycache__/
 *.pyc
