@@ -20,3 +20,7 @@ install-success-msg = "agent-ui-render installed. Verify agent Skill compatibili
 github-attestations = true
 # Release CI adds project-specific Vue, MSRV, audit, browser, and docs gates.
 allow-dirty = ["ci"]
+
+# cargo-dist 0.31 defaults to the retired macos-14 ARM runner.
+[dist.github-custom-runners]
+aarch64-apple-darwin = "macos-15"

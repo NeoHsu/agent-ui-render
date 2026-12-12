@@ -12,6 +12,10 @@ const HANDOFF_MARKER_NAME: &str = ".agent-ui-render-managed";
 const HANDOFF_LOCK_NAME: &str = ".agent-ui-renderer.lock";
 
 pub fn atomic_write_text(path: &Path, content: &str) -> anyhow::Result<()> {
+    atomic_write_bytes(path, content.as_bytes())
+}
+
+pub fn atomic_write_bytes(path: &Path, content: &[u8]) -> anyhow::Result<()> {
     ensure_parent_dir(path)?;
     let parent = parent_dir(path);
     let staging = tempfile::Builder::new()
@@ -22,7 +26,7 @@ pub fn atomic_write_text(path: &Path, content: &str) -> anyhow::Result<()> {
     let mut staged = File::create(&staged_path)
         .with_context(|| format!("failed to create staged output for {}", path.display()))?;
     staged
-        .write_all(content.as_bytes())
+        .write_all(content)
         .with_context(|| format!("failed to stage {}", path.display()))?;
     staged
         .sync_all()

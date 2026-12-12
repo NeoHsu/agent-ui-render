@@ -1,0 +1,17 @@
+{
+  "name": "auir-smoke",
+  "publisher": "local",
+  "displayName": "Local UI test",
+  "version": "0.0.1",
+  "private": true,
+  "engines": { "vscode": "^1.110.0" },
+  "main": "./extension.cjs",
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "chatParticipants": [
+      { "id": "auir-smoke.fixture", "name": "auir", "fullName": "Local UI test", "description": "Synthetic MCP fixtures", "isSticky": false }
+    ],
+    "mcpServerDefinitionProviders": [{ "id": "auir-smoke.mcp", "label": "Local UI test" }],
+    "languageModelChatProviders": [{ "vendor": "auir-fixture", "displayName": "Local UI fixture" }]
+  }
+}

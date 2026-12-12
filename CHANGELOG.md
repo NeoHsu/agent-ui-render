@@ -9,6 +9,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Added offline `render png` charts, `render discord` message and attachment
+  output, and an optional Discord Bot adapter for private form review.
 - Added Cargo dependency policy, source-tree secret scanning, GitHub Actions security auditing,
   discoverable pinned development tools, and repository contract tests.
 - Added direct coverage for trusted Vega compilation, keyboard accessibility, chart data sizing,
@@ -29,6 +31,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   Dependabot updates from grouped patch/minor updates.
 - Split CLI commands, shared validators, native chart models, benchmark orchestration, browser smoke
   scenarios, and e2e tests into focused modules while preserving CLI artifacts and diagnostics.
+
+### Security
+
+- Updated Vue, Vite, Vitest, happy-dom, and their locked dependencies to address
+  renderer build and test advisories. Rebuilt the embedded Vue bundles.
 
 ## [0.6.2] - 2026-07-30
 

@@ -237,6 +237,75 @@ know that a newer GitHub release exists. Discovery is bounded to explicit,
 `AGENT_UI_RENDER_SKILL_DIR`, project, and common user-level Skill paths; it never
 recursively scans the home directory.
 
+## Inline reports and forms in Pi
+
+Build this checkout's CLI for form validation. Start Pi or `pi-standalone`
+with the optional extension (omit `-e` and its path if already installed):
+
+```bash
+cargo build --locked -p agent-ui-render
+PATH="${CARGO_TARGET_DIR:-$PWD/target}/debug:$PATH" pi -e ./integrations/pi/index.ts
+```
+
+Ask “Using `examples/pi-quarter-sales.csv`, how did monthly revenue change?”
+The `show_report` tool draws the answer in the conversation. Follow up with
+“Rank products by January-to-March revenue change” and “Show the top three
+with their January and March values.” No browser or export is required.
+
+Ask for a forecast with a growth slider. `show_form` accepts keyboard input
+and updates the result locally. Use `Ctrl+S` to review, `y` to return the
+reviewed text to the agent, or `Esc` to cancel. See [Pi controls and limits](integrations/pi/README.md).
+
+## PNG export and Discord Bots
+
+```bash
+cargo build --locked -p agent-ui-render
+./target/debug/agent-ui-render render png examples/revenue-overview.input.json trend.png
+./target/debug/agent-ui-render render discord examples/revenue-overview.input.json message.json --theme dark
+```
+
+Generate a single trend or signed ranking without a browser. The Discord
+command packages native metric and record embeds with PNG attachments for
+**your existing Bot**; it does not post anything. Install a local font such
+as Noto Sans CJK TC for Chinese charts. See [image options](docs/cli-reference.md#render-png).
+
+The [Discord form adapter](integrations/discord/README.md) turns the shared
+form contract into buttons and paged modals. The Bot receives entries and
+calculates privately, without an LLM. Only an explicit confirmation yields
+text for AI. `make discord-test` exercises synthetic events locally, not a
+live Discord client. No account, tunnel or Bot token is required.
+
+## Other MCP clients and Vue hosts
+
+Use [MCP Apps over stdio or HTTP](integrations/mcp-apps/README.md) to expose
+both tools without a ChatGPT account. For a local client, run `make mcp-setup`
+then `bun integrations/mcp-apps/config.ts desktop` (or `codex`). For VS Code,
+choose `copilot` for native Copilot settings or `vscode` for editor-managed
+Local sessions. Regenerate older `PATH`-only entries to pin the matching CLI.
+These commands print settings for manual review. Tool access, embedded cards and
+sending text to chat are separate capabilities; a text-only host can still
+ask for missing answers. A host may just fill the chat input: check it and
+confirm the send there. No public URL is needed for local stdio. See the
+[account-free desktop test](integrations/mcp-apps/README.md#verify-without-an-account).
+
+Vue developers can embed [AgentForm](renderer-vue/interactive/README.md) in a
+trusted app. It is separate from the offline report renderers and Vue handoff.
+
+## Inline reports and forms in ChatGPT
+
+The optional [ChatGPT MCP adapter](integrations/chatgpt/README.md) uses the same
+Rust planner as Pi. Run `make chatgpt-serve` with Rust and Bun installed. This
+starts two read-only tools, `show_report` and `show_form`, and a sandboxed
+widget. It does **not** publish a server or connect a ChatGPT account. Use an approved Secure
+MCP Tunnel or HTTPS gateway to connect it, then upload the sample CSV in chat.
+Ask for a trend, a ranking, then exact values; the widget uses an interactive
+line, signed bars and a table respectively. No file export is required.
+
+Ask for a monthly forecast with a growth slider or a travel preference form.
+Changes stay in the card until you review and send a message back to chat.
+See [form examples and limits](integrations/mcp-apps/README.md#try-interactive-forms)
+for local calculations, filtering, and the manual fallback.
+
 ## Quick render
 
 Create a compact input file:
@@ -326,6 +395,8 @@ agent-ui-render normalize <input.json> [output.json]
 agent-ui-render plan <input.json> [output.json]
 agent-ui-render render html <input.json> <output.html>
 agent-ui-render render static-html <input.json> <output.html>
+agent-ui-render render png <input.json> <output.png> [--view 1] [--theme light|dark] [--width 912]
+agent-ui-render render discord <input.json> [output.json] [--theme light|dark] [--width 912]
 agent-ui-render render vue <input.json> <output.vue>
 agent-ui-render skill check [<skill-dir>] [--discover]
 agent-ui-render schema print \

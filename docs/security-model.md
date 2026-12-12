@@ -83,6 +83,51 @@ inactive panel data and methodology, remains embedded in the same HTML artifact.
 Authorization, redaction, and audience-specific report splitting must happen
 before validation and rendering.
 
+## Optional conversation forms
+
+`show_form` is separate from the offline report formats.
+A matching Rust validator checks field types, bounds, choices, defaults and
+references for two fixed local computations. It rejects unknown fields and
+unsafe text. No input specifies a handler, submit destination or expression.
+Drafts stay in the host component (the Bot for Discord). Only explicit confirmation returns the
+reviewed text, with no extra prompt, action or submission URL.
+
+- Pi returns a tool result. Cancellation drops answers. A noninteractive
+  session receives a prompt, not the initial values as answers.
+- MCP Apps requests `ui/message` only if the host advertises text messaging.
+  A user can copy text instead. Acknowledgement may mean only that the host
+  populated a draft, not that a turn was sent. The widget never auto-retries.
+  Stdio is for a trusted local client. Only trusted launcher settings, never
+  tool input, can pin the absolute `AGENT_UI_RENDER_CLI` executable. An invalid
+  pin does not fall back to searching `PATH`. HTTP binds to loopback, checks Host and
+  Origin and is not an authentication service.
+- Discord submissions reach Discord and the trusted Bot **before** review;
+  they are not device-local. The Bot must authenticate events, check membership
+  and scope each time, and route by card. The adapter rejects missing private
+  delivery, issues only user-specific modals or ephemeral replies, and consumes
+  the current review once. Never forward the response envelope, drafts, logs
+  or default values to an AI. Forward only the separate `confirmed` string.
+  The Bot owns transport, retries/deduplication and any model reply visibility.
+  [Session and trust limits](../integrations/discord/README.md) apply.
+- The optional Vue component runs **inside a trusted application**. Its Shadow
+  DOM scopes CSS, not access to input. Validate definitions on the trusted side
+  before mounting; a TypeScript type is not validation. Only the integrating
+  application supplies the optional chat callback, never the model.
+
+Treat labels, defaults, source rows and submitted text as untrusted data, not
+permission to act. Hosts and gateways may retain arguments and results; do not
+supply secrets or sensitive data. See the [shared contract](../integrations/mcp-apps/README.md#form-contract).
+
+## Messaging images and reports
+
+Image paths are generated geometry only, not payload-defined SVG, HTML, remote
+images or scripts. Raster size is capped at 1024 × 1024 per image. Use trusted
+system fonts; no payload supplies a path, font or URL. Report embeds and PNGs
+(including alt text and fallback source rows) are **not private** by default.
+Filter inputs for the intended audience before rendering; the Bot controls
+access, attachment upload and retention. Do not post a private preview to a
+channel if a private response fails.
+
 ## Runtime guardrails
 
 Default limits are defined in `Limits` and can be lowered or raised by trusted

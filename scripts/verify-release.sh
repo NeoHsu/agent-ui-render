@@ -52,6 +52,18 @@ python3 -m json.tool "$TMPDIR/revenue.normalized.json" >/dev/null
 "$BIN" plan examples/revenue-overview.input.json "$TMPDIR/revenue.spec.json"
 python3 -m json.tool "$TMPDIR/revenue.spec.json" >/dev/null
 
+"$BIN" render png examples/revenue-overview.input.json "$TMPDIR/revenue.png"
+"$BIN" render discord examples/revenue-overview.input.json "$TMPDIR/discord.json"
+python3 - "$TMPDIR" <<'PY'
+import base64, json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+chart = (root / 'revenue.png').read_bytes()
+message = json.loads((root / 'discord.json').read_text(encoding='utf-8'))
+assert chart.startswith(b'\x89PNG\r\n\x1a\n')
+assert base64.b64decode(message['files'][0]['base64'], validate=True) == chart
+assert message['payload_json']['attachments'][0]['filename'] == message['files'][0]['filename']
+PY
+
 "$BIN" render html examples/revenue-overview.input.json "$TMPDIR/revenue.html"
 "$BIN" render static-html examples/revenue-overview.input.json "$TMPDIR/revenue.static.html"
 grep -q 'agent-ui-root' "$TMPDIR/revenue.html"

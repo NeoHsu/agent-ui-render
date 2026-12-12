@@ -54,6 +54,9 @@ pub enum Command {
     Normalize(IoCommand),
     /// Plan compact v1/v2/v3 input into schema=ui.spec while preserving its version
     Plan(IoCommand),
+    // Private, stdin-only bridge for the matching checkout's chat adapters.
+    #[command(hide = true)]
+    ValidateChatForm,
     /// Render previews and handoff artifacts
     Render(RenderCommand),
     /// Print bundled JSON Schemas
@@ -90,8 +93,41 @@ pub enum RenderTarget {
     Html(RenderFileCommand),
     /// Write no-JS static HTML fallback
     StaticHtml(RenderFileCommand),
+    /// Write a single trend or ranking chart as PNG
+    Png(PngCommand),
+    /// Write a Discord message envelope with inline base64 PNG attachments
+    Discord(DiscordCommand),
     /// Write Vue SFC wrapper plus agent-ui-renderer/ handoff bundle
     Vue(VueRenderCommand),
+}
+
+#[derive(Debug, Args)]
+pub struct ImageArgs {
+    /// Image palette (independent of HTML theme tokens)
+    #[arg(long, default_value = "light", value_parser = ["light", "dark"])]
+    pub theme: String,
+    /// Width in pixels; height follows the chart layout
+    #[arg(long, default_value_t = 912, value_parser = clap::value_parser!(u32).range(320..=1024))]
+    pub width: u32,
+}
+
+#[derive(Debug, Args)]
+pub struct PngCommand {
+    #[command(flatten)]
+    pub file: RenderFileCommand,
+    /// One-based view position, global views then each panel's views
+    #[arg(long, default_value = "1")]
+    pub view: std::num::NonZeroUsize,
+    #[command(flatten)]
+    pub image: ImageArgs,
+}
+
+#[derive(Debug, Args)]
+pub struct DiscordCommand {
+    #[command(flatten)]
+    pub io: IoCommand,
+    #[command(flatten)]
+    pub image: ImageArgs,
 }
 
 #[derive(Debug, Args)]

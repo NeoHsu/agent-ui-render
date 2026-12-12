@@ -6,7 +6,9 @@ description: >-
   card, data visualization, visual/data report, structured UI payload, Vue
   handoff, static HTML preview, "render this analysis", "show this as UI", or in
   Chinese 「儀表板」「圖表」「表格」「報表」「指標卡」「資料視覺化」「渲染成 UI」
-  「視覺化報告」. When the `agent-ui-render` CLI or this repository is available,
+  「視覺化報告」. Also use for in-chat preference forms or live what-if inputs
+  (「互動表單」「即時試算」) when the host exposes `show_form`.
+  When the `agent-ui-render` CLI or this repository is available,
   supersede hand-authored chart/dashboard UI: author compact JSON (`version: 1`
   semantic views; `version: 2` explicit governed charts; `version: 3` native
   multi-panel reports), validate it, and render with the zero-install CLI. Never
@@ -19,11 +21,18 @@ compatibility: Requires `agent-ui-render` CLI 0.6.0 or newer for the full v1/v2/
 
 # Agent UI Render
 
-Generate browser-openable Agent UI HTML from data or analysis without asking the
-model to hand-write UI. The model-authored boundary is compact JSON: use
+For **interactive input**, use the host's `show_form` tool and its schema, not
+report JSON or an HTML export. Collect only non-sensitive preferences. Use
+`growth` for monthly compounding or `filter` with complete source rows. Never
+supply code, formulas, actions or submission targets. Stop on cancellation;
+wait for confirmed answers, not defaults or an awaiting-input result. If the
+host cannot show a form, ask in chat. The rest of this skill is for reports.
+
+For a conversational report, use **inline mode** when `show_report` is
+available. Otherwise use the CLI file modes. The report boundary is compact JSON: use
 `version: 1` for semantic report views, `version: 2` for explicit advanced chart
 families, and `version: 3` only when one artifact needs native report panels.
-The CLI validates, normalizes, optionally plans, then renders HTML.
+The CLI validates and normalizes before planning or rendering.
 
 ```text
 LLM compact input -> agent-ui-render validate -> normalize -> render HTML
@@ -31,7 +40,10 @@ LLM compact input -> agent-ui-render validate -> normalize -> render HTML
 
 ## Precondition gate
 
-Before authoring anything, resolve `<skill-dir>` to this Skill's directory.
+Inline mode sends compact JSON directly to the trusted tool's Rust planner;
+skip the file resolver and do not create a temporary input file.
+
+For file modes, resolve `<skill-dir>` to this Skill's directory before authoring.
 Run its resolver, which builds and prefers the current checkout over an older
 PATH installation, then show the selected location, version, and compatibility:
 
@@ -90,7 +102,15 @@ The tables in this file are a quick reference only. Full semantics live in:
 
 ## Output modes
 
-- **Default preview mode:** create valid compact JSON, save it to a file, then
+- **Inline mode (when `show_report` is available):** for a conversational data
+  question, send one compact object as the tool's `report` argument. Use `m`
+  for one value, `t` for change over time, `b` for a ranking, or `r` for exact
+  records. Do not duplicate a chart with a table. On follow-up, keep the time
+  range and comparison baseline; recompute from the complete original data,
+  not the previous card. Ask for any missing dimension. Do not open a browser.
+  Explicit file, payload, and plain-text requests still take precedence.
+
+- **HTML preview (default without an inline tool):** create valid compact JSON, save it to a file, then
   run:
 
   ```bash
@@ -111,6 +131,19 @@ The tables in this file are a quick reference only. Full semantics live in:
   ```bash
   agent-ui-render render static-html <input.json> <output.html>
   ```
+
+- **Explicit PNG or Discord report export:** check `agent-ui-render render --help`
+  for support. Use one single-measure `t` or `b` for a PNG, with complete values
+  and unique ranking labels. A Discord export can also contain metrics and
+  records. Return the requested artifact; do not upload it or request a token.
+
+  ```bash
+  agent-ui-render render png <input.json> <output.png>
+  agent-ui-render render discord <input.json> <output.json>
+  ```
+
+  Discord forms are separate: a trusted Bot receives edits for private review.
+  Only confirmed answers may be used, never a preview or default.
 
 - **Vue component/developer mode:** run:
 
@@ -258,7 +291,8 @@ c critical
    `references/ui-input-v3.md` legibility rules: concise chart labels with full
    records retained, full-width dense views, deliberate `half` pairs, sparse
    `lb`, and non-redundant units.
-8. Validate:
+8. In inline mode, call `show_report`, correct any Rust diagnostic, and stop
+   after the displayed result and a brief answer. For file modes, validate:
 
    ```bash
    agent-ui-render validate --warnings-as-errors <input.json>
@@ -268,7 +302,7 @@ c critical
    compact JSON as many rounds as needed; never fall back to hand-written
    HTML/Vue/React.
 
-9. Render by default:
+9. For an HTML preview, render:
 
    ```bash
    agent-ui-render render html <input.json> <output.html>
@@ -283,12 +317,13 @@ names, or `javascript:` URLs into payloads. Treat all strings as untrusted text.
 
 ## Self-check before final
 
-- `agent-ui-render --warnings-as-errors skill check <skill-dir> --discover`
+- For file modes, `agent-ui-render --warnings-as-errors skill check <skill-dir> --discover`
   passed, or the documented CLI `0.6.0` schema fallback passed; no compatibility
   failure was ignored.
-- `agent-ui-render validate --warnings-as-errors` passed, or the deliverable is
+- The inline tool or file-mode validation succeeded, or the file deliverable is
   explicitly labeled `[UNVALIDATED]` because no binary was available.
-- Default preview mode returns the generated `.html` path.
+- Inline mode returns a card or text fallback; do not claim the host displayed a
+  card without evidence. HTML preview mode returns the generated `.html` path.
 - Payload mode returns parseable JSON only; validation evidence was reported
   separately before the deliverable.
 - Data is shared through `d`; records are not duplicated across blocks.

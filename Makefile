@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev generate generated-check version-check performance-check dist-smoke-check screenshot-check typecheck msrv lint test coverage audit deny secrets-check security-check docs-check examples-check workflow-check workflow-security-check check pr-check verify-release visual-smoke showcase-screenshots v3-showcase-screenshots interaction-smoke clean
+.PHONY: help setup dev generate generated-check version-check performance-check dist-smoke-check screenshot-check typecheck msrv lint test discord-test pi-test pi-host-test mcp-setup mcp-serve mcp-test mcp-smoke claude-code-smoke vscode-smoke chatgpt-setup chatgpt-serve chatgpt-test chatgpt-smoke coverage audit deny secrets-check security-check docs-check examples-check workflow-check workflow-security-check check pr-check verify-release visual-smoke showcase-screenshots v3-showcase-screenshots interaction-smoke clean
 
 help: ## Show available project commands.
 	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z0-9_-]+:.*##/ {printf "%-20s %s\n", $$1, $$2}' Makefile
@@ -40,7 +40,48 @@ lint: typecheck ## Run Biome, rustfmt, and clippy checks.
 	cargo fmt --all -- --check
 	cargo clippy --workspace --all-targets --locked -- -D warnings
 
-test: generate ## Run renderer, Rust, and benchmark harness tests.
+discord-test: ## Check Discord messages, attachments and private forms without a Bot token.
+	cargo build --locked -p agent-ui-render
+	(cd integrations/discord && bun install --frozen-lockfile --ignore-scripts && bun run typecheck)
+	AGENT_UI_RENDER_CLI="$(abspath $(or $(CARGO_TARGET_DIR),target))/debug/agent-ui-render" bun test ./integrations/discord/tests
+
+pi-test: ## Test the optional Pi inline report adapter against this checkout's Rust planner.
+	cargo build --locked -p agent-ui-render
+	PATH="$${CARGO_TARGET_DIR:-$(CURDIR)/target}/debug:$$PATH" bun test integrations/pi/tests
+
+pi-host-test: pi-test ## Verify types and transcript layouts using the pinned Pi development host.
+	(cd integrations/pi && bun install --frozen-lockfile --ignore-scripts && bun run typecheck)
+	PATH="$${CARGO_TARGET_DIR:-$(CURDIR)/target}/debug:$$PATH" bun test integrations/pi/host-tests
+
+mcp-setup: ## Build the checkout CLI and install pinned MCP Apps dependencies.
+	cargo build --locked -p agent-ui-render
+	(cd integrations/mcp-apps && bun install --frozen-lockfile --ignore-scripts)
+
+mcp-serve: mcp-setup ## Start the standard MCP Apps HTTP server on loopback.
+	PATH="$${CARGO_TARGET_DIR:-$(CURDIR)/target}/debug:$$PATH" bun integrations/mcp-apps/server.ts
+
+chatgpt-setup: mcp-setup
+chatgpt-test: mcp-test
+chatgpt-smoke: mcp-smoke
+
+chatgpt-serve: mcp-setup ## Start the HTTP adapter with ChatGPT compatibility metadata.
+	PATH="$${CARGO_TARGET_DIR:-$(CURDIR)/target}/debug:$$PATH" bun integrations/chatgpt/server.ts
+
+mcp-test: mcp-setup ## Type-check and test MCP Apps over HTTP and stdio.
+	(cd integrations/mcp-apps && bun run typecheck)
+	PATH="$${CARGO_TARGET_DIR:-$(CURDIR)/target}/debug:$$PATH" bun test ./integrations/mcp-apps/tests
+
+claude-code-smoke: mcp-setup ## Check the installed Claude Code CLI against a local, synthetic model endpoint.
+	bun integrations/mcp-apps/tests/claude.smoke.ts
+
+vscode-smoke: mcp-setup ## Exercise real VS Code Chat webviews in a temporary desktop profile with a local participant.
+	node integrations/mcp-apps/tests/vscode.smoke.ts
+
+mcp-smoke: mcp-test ## Exercise the MCP Apps widget and SDK host bridge in sandboxed Chromium frames.
+	CHROME_BIN="$$(bash -c 'source scripts/lib/browser.sh; find_chrome')" \
+		PATH="$${CARGO_TARGET_DIR:-$(CURDIR)/target}/debug:$$PATH" bun integrations/mcp-apps/tests/widget.smoke.ts
+
+test: generate pi-test discord-test ## Run renderer, Rust, chat adapter, and benchmark harness tests.
 	(cd renderer-vue && bun run test)
 	cargo test --workspace --locked
 	python3 -m unittest discover -s benchmarks/token_ab -t . -p 'test_*.py'
