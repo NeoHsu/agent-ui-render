@@ -30,8 +30,17 @@ try {
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text().slice(0, 400));
   });
+  // Give the host a site before adding opaque srcdoc frames. Chrome can
+  // crash in SiteInstanceImpl when the parent remains on about:blank.
+  // Only this initial document is fulfilled; never contact a real origin.
+  const origin = "https://host.invalid/";
+  await page.route("**/*", (route) => route.abort());
+  await page.route(origin, (route) => route.fulfill({
+    contentType: "text/html",
+    body: '<!doctype html><link rel="icon" href="data:,"><style>body{margin:0}</style><body></body>',
+  }), { times: 1 });
+  await page.goto(origin);
   page.on("request", (request) => errors.push(`Unexpected network request: ${request.url()}`));
-  await page.setContent("<style>body{margin:0}</style>");
   const bridge = await build({
     entrypoints: [`${import.meta.dir}/bridge.ts`],
     target: "browser",
