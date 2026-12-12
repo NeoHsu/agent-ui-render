@@ -61,7 +61,7 @@ fn invalid_input_or_unsupported_view_preserves_output() -> Result<(), Box<dyn st
         &input,
         r#"{"version":1,"t":"<script>alert(1)</script>","m":[["M",1,"n"]]}"#,
     )?;
-    for target in ["discord", "png"] {
+    for target in ["discord", "teams", "png"] {
         let result = Command::new(CLI)
             .args(["render", target])
             .arg(&input)
@@ -71,6 +71,38 @@ fn invalid_input_or_unsupported_view_preserves_output() -> Result<(), Box<dyn st
         assert!(result.stdout.is_empty());
     }
     assert_eq!(fs::read_to_string(output)?, "previous");
+    Ok(())
+}
+
+#[test]
+fn teams_v3_file_and_pipe_are_equivalent_and_preserve_fallbacks()
+-> Result<(), Box<dyn std::error::Error>> {
+    let temp = tempfile::tempdir()?;
+    let input = temp.path().join("in.json");
+    let output = temp.path().join("out/card.json");
+    write_v3_payload(&input, true)?;
+    let file = Command::new(CLI)
+        .args(["render", "teams"])
+        .arg(&input)
+        .arg(&output)
+        .output()?;
+    assert!(file.status.success() && file.stdout.is_empty());
+    let pipe = Command::new(CLI)
+        .args(["render", "teams", "-"])
+        .stdin(fs::File::open(input)?)
+        .output()?;
+    assert!(pipe.status.success());
+    let json: serde_json::Value = serde_json::from_slice(&pipe.stdout)?;
+    assert_eq!(
+        json,
+        serde_json::from_slice::<serde_json::Value>(&fs::read(output)?)?
+    );
+    assert_eq!(json["files"], serde_json::json!([]));
+    let card = &json["attachment"]["content"];
+    assert_eq!(card["type"], "AdaptiveCard");
+    let body = card["body"].to_string();
+    assert!(body.contains("Overview") && body.contains("Source rows, no chart"));
+    assert!(body.contains("Synthetic records"));
     Ok(())
 }
 

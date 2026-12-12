@@ -1,13 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { type Answer, initialAnswers, isChinese, reviewMessage } from "../shared/form.ts";
-import { planForm } from "../shared/planner.ts";
+import { botForm, type Member, type Policy } from "../shared/bot.ts";
 import { calculate } from "../shared/preview.ts";
 import { modal, pageSize, submitted } from "./modal.ts";
 
 // Trusted Bot inputs, never part of the agent's form. The Bot authenticates
 // each event and binds the original card and its replies to the same scope.
-export type Policy = { scope: string; requesterOnly?: string };
-export type Context = { scope: string; actor: string; authorized: boolean; ephemeral: boolean };
+export type { Policy };
+export type Context = Member & { ephemeral: boolean };
 export type Interaction = {
   type: number;
   data: { custom_id: string; component_type?: number; components?: unknown };
@@ -24,7 +24,6 @@ type Result = { response: { type: number; data: object }; confirmed?: string };
 
 const id = () => `auir:${randomUUID()}`;
 const noMentions = { parse: [] };
-const lifetime = 15 * 60 * 1000;
 
 function privateReply(content: string, buttons: object[] = [], review?: string): Result {
   return {
@@ -41,20 +40,8 @@ function privateReply(content: string, buttons: object[] = [], review?: string):
   };
 }
 
-function identity(value: unknown): value is string {
-  return typeof value === "string" && value.trim() !== "" && value.length <= 256;
-}
-
 export async function createForm(definition: unknown, policy: Policy) {
-  const { scope, requesterOnly } = policy;
-  if (
-    Object.keys(policy).some((key) => key !== "scope" && key !== "requesterOnly") ||
-    !identity(scope) ||
-    (requesterOnly !== undefined && !identity(requesterOnly))
-  ) {
-    throw new Error("Invalid Discord form policy");
-  }
-  const form = await planForm(definition);
+  const { form, draftFor, cancel, consume, close } = await botForm<Draft>(definition, policy);
   const zh = isChinese(form);
   const t = (cn: string, en: string) => (zh ? cn : en);
   const labels = {
@@ -72,17 +59,6 @@ export async function createForm(definition: unknown, policy: Policy) {
       { type: 1, components: [{ type: 2, style: 1, label: t("填寫表單", "Open form"), custom_id: open }] },
     ],
   };
-  // null is a consumed slot: even reopening the public card cannot resubmit.
-  const slots = new Map<string, Draft | null>();
-  const expires = Date.now() + lifetime;
-  let closed = false;
-  function close() {
-    closed = true;
-    slots.clear();
-    clearTimeout(timer);
-  }
-  const timer = setTimeout(close, lifetime);
-  timer.unref();
 
   function prompt(draft: Draft, text: string, actions: Action[], review?: string) {
     draft.modal = undefined;
@@ -169,13 +145,13 @@ export async function createForm(definition: unknown, policy: Policy) {
       case "edit":
         return edit(draft, draft.page);
       case "cancel":
-        slots.delete(actor);
+        cancel(actor);
         return privateReply(t("已取消，沒有送出。", "Cancelled. Nothing sent."));
       case "preview":
         return preview(draft);
       case "confirm": {
         if (!draft.review) return stale();
-        slots.set(actor, null);
+        consume(actor);
         const receipt = privateReply(t("已確認，等待 Bot 處理。", "Confirmed. Awaiting Bot delivery."));
         return { ...receipt, confirmed: draft.review };
       }
@@ -187,28 +163,17 @@ export async function createForm(definition: unknown, policy: Policy) {
   // delivery acknowledgement or retry happens in the renderer.
   function handle(context: Context, event: Interaction): Result {
     if (context.ephemeral !== true) throw new Error("Private interaction response required");
-    const { actor } = context;
-    if (closed || Date.now() >= expires) {
-      close();
-      return stale();
-    }
-    if (context.authorized !== true || context.scope !== scope || !identity(actor)) return stale();
-    if (requesterOnly && requesterOnly !== actor) return stale();
     const custom = event?.data?.custom_id;
     if (typeof custom !== "string") return stale();
-    let draft = slots.get(actor);
-    if (draft === null) return stale();
     if (event.type === 5) {
+      const draft = draftFor(context);
       return draft?.modal === custom ? submitPage(draft, event.data.components) : stale();
     }
     if (event.type !== 3 || event.data.component_type !== 2) return stale();
-    if (custom !== open) return draft ? press(actor, draft, custom) : stale();
-    if (!draft) {
-      if (slots.size >= 100) return stale();
-      draft = { answers: initialAnswers(form), page: 0, buttons: new Map() };
-      slots.set(actor, draft);
-    }
-    return edit(draft, 0);
+    const start = (): Draft => ({ answers: initialAnswers(form), page: 0, buttons: new Map() });
+    const draft = draftFor(context, custom === open ? start : undefined);
+    if (!draft) return stale();
+    return custom === open ? edit(draft, 0) : press(context.actor, draft, custom);
   }
   return { message, handle, close };
 }

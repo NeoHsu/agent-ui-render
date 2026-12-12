@@ -22,6 +22,7 @@ by `make check` and CI, fails when a command or global flag documented by
 | render static-html | no-JS HTML fallback                     |
 | render png         | one rasterized trend or ranking         |
 | render discord     | message JSON and base64 attachments     |
+| render teams       | Adaptive Card and separate PNG files    |
 | render vue         | Vue wrapper plus handoff source bundle  |
 | schema print       | JSON Schema document                    |
 | skill check        | Skill/CLI compatibility report          |
@@ -114,7 +115,7 @@ Select a one-based `--view` (default 1), counting **all** global views then
 panel views in source order, not metrics or block IDs. Pass `-` as the input
 for stdin or as the required output for binary stdout. File writes are atomic.
 `--theme light|dark` (default light) and `--width 320..1024` (default 912 px)
-apply to both image commands. Height follows the chart, at most 1024 px.
+apply to PNG, Discord and Teams output. Height follows the chart, at most 1024 px.
 These are fixed palettes, not the HTML theme tokens or v3 theme control.
 
 Only semantic `t` and `b` with one numeric measure are drawn. Trends preserve
@@ -143,6 +144,22 @@ Components V2 flag. `files[i]` has `id`, `filename`, `content_type` and
 at most five blocks plus a header; unsupported charts fall back to labeled
 source rows. See [Discord integration](../integrations/discord/README.md)
 for the separate private form protocol and transport responsibilities.
+
+## `render teams`
+
+```bash
+agent-ui-render render teams examples/revenue-overview.input.json teams.json --theme dark --width 912
+agent-ui-render render teams examples/revenue-overview.input.json
+```
+
+Omit the output for JSON stdout; use `-` for stdin. Send only `attachment`
+from `{attachment, files}` as a Teams Bot attachment. The 1.5 Adaptive Card
+contains no external URLs for images. It uses native tables and text summaries
+for up to five blocks, with the same source-row fallback as Discord. An
+approved Bot can pair a `files[i].slot` with its summary element's `id` and
+supply a direct HTTPS image URL separately. No images are hosted or sent.
+See the [Teams adapter](../integrations/teams/README.md) for trusted URL
+binding, size limits and the separate private form protocol.
 
 ## `render vue`
 

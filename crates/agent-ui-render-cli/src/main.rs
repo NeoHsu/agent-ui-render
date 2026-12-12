@@ -4,6 +4,7 @@ mod error;
 mod file_io;
 mod output;
 
+use agent_ui_render_core::render::{render_discord, render_teams};
 use clap::{CommandFactory, Parser};
 use cli::{Cli, Command, RenderTarget};
 use error::{classify_exit_code, exit_with, is_broken_pipe};
@@ -22,7 +23,12 @@ fn main() {
             RenderTarget::Html(command) => commands::render_html(command, &cli.global),
             RenderTarget::StaticHtml(command) => commands::render_static_html(command, &cli.global),
             RenderTarget::Png(command) => commands::render_png(command, &cli.global),
-            RenderTarget::Discord(command) => commands::render_discord(command, &cli.global),
+            RenderTarget::Discord(command) => {
+                commands::render_message(command, &cli.global, render_discord)
+            }
+            RenderTarget::Teams(command) => {
+                commands::render_message(command, &cli.global, render_teams)
+            }
             RenderTarget::Vue(command) => commands::render_vue(command, &cli.global),
         },
         Command::Schema(command) => commands::schema(command, &cli.global),

@@ -170,6 +170,8 @@ jobs:
         run: go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
       - name: Test Discord messages and private interactions with a local Bot fixture
         run: make discord-test
+      - name: Test Teams interactions and render cards offline with the Microsoft SDK
+        run: make teams-smoke
       - name: Test Pi reports and forms against Rust and Pi terminal components
         run: make pi-host-test
       - name: Test MCP Apps HTTP, stdio, ChatGPT compatibility and the sandboxed widget

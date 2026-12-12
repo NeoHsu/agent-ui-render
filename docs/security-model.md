@@ -89,7 +89,7 @@ before validation and rendering.
 A matching Rust validator checks field types, bounds, choices, defaults and
 references for two fixed local computations. It rejects unknown fields and
 unsafe text. No input specifies a handler, submit destination or expression.
-Drafts stay in the host component (the Bot for Discord). Only explicit confirmation returns the
+Drafts stay in the host component (the Bot for Discord and Teams). Only explicit confirmation returns the
 reviewed text, with no extra prompt, action or submission URL.
 
 - Pi returns a tool result. Cancellation drops answers. A noninteractive
@@ -109,6 +109,12 @@ reviewed text, with no extra prompt, action or submission URL.
   or default values to an AI. Forward only the separate `confirmed` string.
   The Bot owns transport, retries/deduplication and any model reply visibility.
   [Session and trust limits](../integrations/discord/README.md) apply.
+- Teams uses the same Bot-side trust boundary and per-member state. Only
+  manual `adaptiveCard/action` invokes on a verified private route are
+  accepted. Never manufacture the trigger, forward a draft to AI, or turn a
+  user-specific response into a shared activity update. Refresh is not
+  consent. Older clients must fall back privately, not to a public submit.
+  See the [Teams contract](../integrations/teams/README.md).
 - The optional Vue component runs **inside a trusted application**. Its Shadow
   DOM scopes CSS, not access to input. Validate definitions on the trusted side
   before mounting; a TypeScript type is not validation. Only the integrating
@@ -127,6 +133,12 @@ system fonts; no payload supplies a path, font or URL. Report embeds and PNGs
 Filter inputs for the intended audience before rendering; the Bot controls
 access, attachment upload and retention. Do not post a private preview to a
 channel if a private response fails.
+
+Teams attachments are usable without network access. An optional Bot-only
+binding accepts direct image URLs on one exact approved HTTPS origin. It
+cannot verify redirects, content, access controls or caching. If the intended
+audience does not permit retrievable image URLs, leave the text summaries in
+place. Never publish private review data or accept an image host from a model.
 
 ## Runtime guardrails
 
