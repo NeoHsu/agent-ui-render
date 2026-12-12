@@ -1,8 +1,10 @@
+mod chat_form;
 mod compact;
 mod normalized;
 mod shared;
 mod unsafe_content;
 
+pub use chat_form::validate_chat_form;
 use serde_json::Value;
 
 use crate::{diagnostic::ValidationReport, options::ValidationOptions};

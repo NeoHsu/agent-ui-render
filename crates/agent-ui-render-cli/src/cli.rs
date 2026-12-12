@@ -54,6 +54,9 @@ pub enum Command {
     Normalize(IoCommand),
     /// Plan compact v1/v2/v3 input into schema=ui.spec while preserving its version
     Plan(IoCommand),
+    // Private, stdin-only bridge for the matching checkout's chat adapters.
+    #[command(hide = true)]
+    ValidateChatForm,
     /// Render previews and handoff artifacts
     Render(RenderCommand),
     /// Print bundled JSON Schemas

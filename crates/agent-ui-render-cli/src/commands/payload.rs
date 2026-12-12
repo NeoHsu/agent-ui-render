@@ -22,6 +22,12 @@ pub(crate) fn validate(command: &InputCommand, global: &GlobalArgs) -> anyhow::R
     Ok(())
 }
 
+pub(crate) fn validate_chat_form() -> anyhow::Result<()> {
+    let form = read_json("-", 64 * 1024)?;
+    agent_ui_render_core::validate::validate_chat_form(&form).map_err(anyhow::Error::msg)?;
+    write_json_or_stdout(None, &form, false)
+}
+
 pub(crate) fn normalize(command: &IoCommand, global: &GlobalArgs) -> anyhow::Result<()> {
     let options = validation_options(global)?;
     let payload = read_json(&command.input, options.limits.max_input_bytes)?;

@@ -17,6 +17,7 @@ fn main() {
         Command::Validate(command) => commands::validate(command, &cli.global),
         Command::Normalize(command) => commands::normalize(command, &cli.global),
         Command::Plan(command) => commands::plan(command, &cli.global),
+        Command::ValidateChatForm => commands::validate_chat_form(),
         Command::Render(command) => match &command.target {
             RenderTarget::Html(command) => commands::render_html(command, &cli.global),
             RenderTarget::StaticHtml(command) => commands::render_static_html(command, &cli.global),
