@@ -5,6 +5,7 @@
 /integrations/chatgpt/node_modules
 /integrations/mcp-apps/node_modules
 /integrations/discord/node_modules
+/integrations/teams/node_modules
 /.pi/
 __pycache__/
 *.pyc

@@ -9,6 +9,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Added `render teams` Adaptive Cards and a Bot adapter for user-specific
+  form reviews, with optional trusted HTTPS image binding and no hosting.
 - Added offline `render png` charts, `render discord` message and attachment
   output, and an optional Discord Bot adapter for private form review.
 - Added Cargo dependency policy, source-tree secret scanning, GitHub Actions security auditing,

@@ -96,7 +96,9 @@ pub enum RenderTarget {
     /// Write a single trend or ranking chart as PNG
     Png(PngCommand),
     /// Write a Discord message envelope with inline base64 PNG attachments
-    Discord(DiscordCommand),
+    Discord(MessageCommand),
+    /// Write a Teams Adaptive Card and separate PNGs for trusted Bot delivery
+    Teams(MessageCommand),
     /// Write Vue SFC wrapper plus agent-ui-renderer/ handoff bundle
     Vue(VueRenderCommand),
 }
@@ -123,7 +125,7 @@ pub struct PngCommand {
 }
 
 #[derive(Debug, Args)]
-pub struct DiscordCommand {
+pub struct MessageCommand {
     #[command(flatten)]
     pub io: IoCommand,
     #[command(flatten)]

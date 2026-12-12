@@ -1,0 +1,12 @@
+{
+  "name": "agent-ui-render-teams",
+  "private": true,
+  "type": "module",
+  "scripts": { "typecheck": "tsc -p tsconfig.json" },
+  "devDependencies": {
+    "@types/bun": "1.3.14",
+    "adaptivecards": "3.0.6",
+    "playwright-core": "1.66.0",
+    "typescript": "5.9.3"
+  }
+}

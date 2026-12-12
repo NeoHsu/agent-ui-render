@@ -2,7 +2,7 @@ use std::{io::Cursor, num::NonZeroUsize};
 
 use agent_ui_render_core::{
     normalize_report,
-    render::{ImageOptions, render_discord, render_png},
+    render::{ImageOptions, render_discord, render_png, render_teams},
 };
 use serde_json::json;
 
@@ -88,4 +88,62 @@ fn native_preview_has_bounded_content_and_only_requested_columns() {
         !text.contains("hidden") && !text.contains("outside preview") && !text.contains("```@")
     );
     assert!(text.encode_utf16().count() < 6000);
+
+    let teams = render_teams(
+        &report,
+        ImageOptions {
+            width: 456,
+            dark: false,
+        },
+    )
+    .unwrap();
+    let card = &teams["attachment"]["content"];
+    assert_eq!(teams["files"], json!([]));
+    let table = card["body"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|item| item["type"] == "Table")
+        .unwrap();
+    let cells = &table["rows"][1]["cells"];
+    assert_eq!(cells[0]["items"][0]["inlines"][0]["text"], "a");
+    assert_eq!(cells[1]["items"][0]["inlines"][0]["text"], "42");
+    let text = card.to_string();
+    assert!(text.contains("Additional blocks not previewed: 1"));
+    assert!(!text.contains("hidden") && !text.contains("outside preview"));
+}
+
+#[test]
+fn teams_uses_real_png_slots_without_authored_image_urls() {
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    let input = json!({"version":1,"t":"Report","m":[["Cost",5,"cur","USD"]],"d":[["d",[["k","s"],["n","n"]],[["a",-2],["b",1]]]],"v":[["b",0,0,[1]]]});
+    let r = normalize_report(&input).unwrap().input;
+    let options = ImageOptions {
+        width: 375,
+        dark: true,
+    };
+    let message = render_teams(&r, options).unwrap();
+    let card = &message["attachment"]["content"];
+    assert_eq!(card["version"], "1.5");
+    assert!(card.to_string().contains("5 USD"));
+    assert!(!card.to_string().contains("\"url\""));
+    let file = &message["files"][0];
+    let block = &card["body"][3];
+    assert_eq!(block["id"], "chart-0");
+    assert_eq!(file["slot"], block["id"]);
+    assert!(block.to_string().contains("b: +1 | a: -2"));
+    assert_eq!(
+        STANDARD.decode(file["base64"].as_str().unwrap()).unwrap(),
+        render_png(&r, NonZeroUsize::MIN, options).unwrap()
+    );
+    assert!(
+        render_teams(
+            &r,
+            ImageOptions {
+                width: 1025,
+                dark: false
+            }
+        )
+        .is_err()
+    );
 }
