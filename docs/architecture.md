@@ -233,6 +233,11 @@ decision.
 | Vue client HTML | `render html` | Browser JS | Rich preview |
 | Static HTML | `render static-html` | None | Rust no-JS fallback |
 | Vue handoff | `render vue` | Vue app build | Source handoff |
+| Chart PNG | `render png` | Local system fonts | One semantic trend or signed ranking |
+
+`render/png_chart` consumes normalized views and the existing chart helpers,
+not authored SVG or HTML. `fontdb` discovers installed faces, `swash` draws
+outline text and trusted path geometry, and `png` encodes a bounded RGB image.
 
 The default HTML is not SSR. It embeds normalized payload JSON plus the bundled
 Vue renderer. Reports without governed advanced chart views receive

@@ -8,10 +8,13 @@ rust-version.workspace = true
 
 [dependencies]
 base64.workspace = true
+fontdb = "0.24"
 language-tags.workspace = true
+png = "0.18.1"
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
+swash = "0.2.10"
 thiserror.workspace = true
 
 [dev-dependencies]

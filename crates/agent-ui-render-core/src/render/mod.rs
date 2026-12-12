@@ -1,5 +1,6 @@
 mod assets;
 mod formatting;
+mod png_chart;
 mod static_charts;
 mod static_html;
 
@@ -9,6 +10,7 @@ pub use assets::{
     render_vue_wrapper, render_vue_wrapper_with_theme_tokens, vue_handoff_files,
 };
 pub use formatting::escape_html;
+pub use png_chart::{ImageOptions, render_png};
 pub use static_html::{
     render_static_html, render_static_html_with_theme_tokens,
     render_static_html_with_theme_tokens_and_language,

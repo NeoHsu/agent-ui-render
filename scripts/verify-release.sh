@@ -52,6 +52,9 @@ python3 -m json.tool "$TMPDIR/revenue.normalized.json" >/dev/null
 "$BIN" plan examples/revenue-overview.input.json "$TMPDIR/revenue.spec.json"
 python3 -m json.tool "$TMPDIR/revenue.spec.json" >/dev/null
 
+"$BIN" render png examples/revenue-overview.input.json "$TMPDIR/revenue.png"
+test -s "$TMPDIR/revenue.png"
+
 "$BIN" render html examples/revenue-overview.input.json "$TMPDIR/revenue.html"
 "$BIN" render static-html examples/revenue-overview.input.json "$TMPDIR/revenue.static.html"
 grep -q 'agent-ui-root' "$TMPDIR/revenue.html"

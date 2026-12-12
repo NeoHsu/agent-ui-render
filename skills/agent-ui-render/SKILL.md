@@ -132,6 +132,14 @@ The tables in this file are a quick reference only. Full semantics live in:
   agent-ui-render render static-html <input.json> <output.html>
   ```
 
+- **Explicit PNG export:** check `agent-ui-render render --help`
+  for support. Use one single-measure `t` or `b` for a PNG, with complete values
+  and unique ranking labels. Return the requested artifact; do not upload it or request a token.
+
+  ```bash
+  agent-ui-render render png <input.json> <output.png>
+  ```
+
 - **Vue component/developer mode:** run:
 
   ```bash

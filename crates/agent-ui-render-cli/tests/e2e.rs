@@ -1,3 +1,5 @@
+#[path = "e2e/messaging.rs"]
+mod messaging;
 #[path = "e2e/output.rs"]
 mod output;
 #[path = "e2e/render.rs"]

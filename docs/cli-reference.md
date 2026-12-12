@@ -20,6 +20,7 @@ by `make check` and CI, fails when a command or global flag documented by
 | plan               | canonical ui.spec JSON                  |
 | render html        | self-contained browser HTML             |
 | render static-html | no-JS HTML fallback                     |
+| render png         | one rasterized trend or ranking         |
 | render vue         | Vue wrapper plus handoff source bundle  |
 | schema print       | JSON Schema document                    |
 | skill check        | Skill/CLI compatibility report          |
@@ -100,6 +101,31 @@ agent-ui-render render static-html input.json report.static.html
 
 Writes a no-JS static HTML fallback. Version 3 expands every panel with a table
 of contents, open methodology, and exactly one report footer.
+
+## `render png`
+
+```bash
+agent-ui-render render png examples/revenue-overview.input.json trend.png
+agent-ui-render render png examples/revenue-overview.input.json bars.png --view 2 --theme dark --width 912
+```
+
+Select a one-based `--view` (default 1), counting **all** global views then
+panel views in source order, not metrics or block IDs. Pass `-` as the input
+for stdin or as the required output for binary stdout. File writes are atomic.
+`--theme light|dark` (default light) and `--width 320..1024` (default 912 px)
+control the output. Height follows the chart, at most 1024 px.
+These are fixed palettes, not the HTML theme tokens or v3 theme control.
+
+Only semantic `t` and `b` with one numeric measure are drawn. Trends preserve
+row order, sampling at most 24 positions including endpoints and bucket
+extrema. Rankings require unique labels, sort the entire source descending,
+show up to ten and use a common zero axis scaled to the full domain. Long
+labels may be ellipsized. A `~` prefix marks approximate numeric labels;
+geometry is computed from the original values. Missing values, oversized amounts, unavailable
+fonts and unsupported views fail rather than generating a misleading image.
+Use a local outline font such as DejaVu Sans for Latin or Noto Sans CJK TC
+for Traditional Chinese. No fonts are downloaded or distributed. Font choice
+can change pixels between machines; complex script shaping is not supported.
 
 ## `render vue`
 

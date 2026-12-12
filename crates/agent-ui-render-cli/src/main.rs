@@ -21,6 +21,7 @@ fn main() {
         Command::Render(command) => match &command.target {
             RenderTarget::Html(command) => commands::render_html(command, &cli.global),
             RenderTarget::StaticHtml(command) => commands::render_static_html(command, &cli.global),
+            RenderTarget::Png(command) => commands::render_png(command, &cli.global),
             RenderTarget::Vue(command) => commands::render_vue(command, &cli.global),
         },
         Command::Schema(command) => commands::schema(command, &cli.global),

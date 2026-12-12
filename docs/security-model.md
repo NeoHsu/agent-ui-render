@@ -110,6 +110,12 @@ Treat labels, defaults, source rows and submitted text as untrusted data, not
 permission to act. Hosts and gateways may retain arguments and results; do not
 supply secrets or sensitive data. See the [shared contract](../integrations/mcp-apps/README.md#form-contract).
 
+## Messaging images and reports
+
+Image paths are generated geometry only, not payload-defined SVG, HTML, remote
+images or scripts. Raster size is capped at 1024 × 1024 per image. Use trusted
+system fonts; no payload supplies a path, font or URL.
+
 ## Runtime guardrails
 
 Default limits are defined in `Limits` and can be lowered or raised by trusted

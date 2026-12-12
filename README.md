@@ -256,6 +256,16 @@ Ask for a forecast with a growth slider. `show_form` accepts keyboard input
 and updates the result locally. Use `Ctrl+S` to review, `y` to return the
 reviewed text to the agent, or `Esc` to cancel. See [Pi controls and limits](integrations/pi/README.md).
 
+## PNG export
+
+```bash
+cargo build --locked -p agent-ui-render
+./target/debug/agent-ui-render render png examples/revenue-overview.input.json trend.png
+```
+
+Generate a single trend or signed ranking without a browser. Install a local font such
+as Noto Sans CJK TC for Chinese charts. See [image options](docs/cli-reference.md#render-png).
+
 ## Other MCP clients and Vue hosts
 
 Use [MCP Apps over stdio or HTTP](integrations/mcp-apps/README.md) to expose
@@ -376,6 +386,7 @@ agent-ui-render normalize <input.json> [output.json]
 agent-ui-render plan <input.json> [output.json]
 agent-ui-render render html <input.json> <output.html>
 agent-ui-render render static-html <input.json> <output.html>
+agent-ui-render render png <input.json> <output.png> [--view 1] [--theme light|dark] [--width 912]
 agent-ui-render render vue <input.json> <output.vue>
 agent-ui-render skill check [<skill-dir>] [--discover]
 agent-ui-render schema print \

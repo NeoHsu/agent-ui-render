@@ -93,8 +93,31 @@ pub enum RenderTarget {
     Html(RenderFileCommand),
     /// Write no-JS static HTML fallback
     StaticHtml(RenderFileCommand),
+    /// Write a single trend or ranking chart as PNG
+    Png(PngCommand),
     /// Write Vue SFC wrapper plus agent-ui-renderer/ handoff bundle
     Vue(VueRenderCommand),
+}
+
+#[derive(Debug, Args)]
+pub struct ImageArgs {
+    /// Image palette (independent of HTML theme tokens)
+    #[arg(long, default_value = "light", value_parser = ["light", "dark"])]
+    pub theme: String,
+    /// Width in pixels; height follows the chart layout
+    #[arg(long, default_value_t = 912, value_parser = clap::value_parser!(u32).range(320..=1024))]
+    pub width: u32,
+}
+
+#[derive(Debug, Args)]
+pub struct PngCommand {
+    #[command(flatten)]
+    pub file: RenderFileCommand,
+    /// One-based view position, global views then each panel's views
+    #[arg(long, default_value = "1")]
+    pub view: std::num::NonZeroUsize,
+    #[command(flatten)]
+    pub image: ImageArgs,
 }
 
 #[derive(Debug, Args)]
