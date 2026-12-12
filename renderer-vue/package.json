@@ -7,7 +7,7 @@
 		"build:full": "vite build",
 		"build:lite": "vite build --config vite.lite.config.ts",
 		"coverage": "vitest run --coverage",
-		"lint": "biome lint src tests ../scripts/*.ts --error-on-warnings",
+		"lint": "biome lint src interactive tests ../scripts/*.ts --error-on-warnings",
 		"test": "vitest run",
 		"typecheck": "vue-tsc --noEmit"
 	},

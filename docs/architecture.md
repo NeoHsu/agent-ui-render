@@ -131,7 +131,8 @@ local calculations and review text. Hosts own draft lifetime and delivery:
   from sandbox identity: `integrations/chatgpt/` adds the ChatGPT template
   alias and optional widget domain; standard MCP Apps omit that domain.
 - `integrations/web/` provides DOM controls and SVG charts without a host SDK.
-  The MCP widget uses those controls. They are not imported by `renderer-vue/src` or shipped in the
+  The MCP widget and optional `renderer-vue/interactive/AgentForm.vue` use
+  those controls. Neither is imported by `renderer-vue/src` or shipped in the
   HTML, static HTML or Vue source handoff.
 
 See [MCP client setup and host acceptance](../integrations/mcp-apps/README.md)

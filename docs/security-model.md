@@ -101,6 +101,10 @@ reviewed text, with no extra prompt, action or submission URL.
   tool input, can pin the absolute `AGENT_UI_RENDER_CLI` executable. An invalid
   pin does not fall back to searching `PATH`. HTTP binds to loopback, checks Host and
   Origin and is not an authentication service.
+- The optional Vue component runs **inside a trusted application**. Its Shadow
+  DOM scopes CSS, not access to input. Validate definitions on the trusted side
+  before mounting; a TypeScript type is not validation. Only the integrating
+  application supplies the optional chat callback, never the model.
 
 Treat labels, defaults, source rows and submitted text as untrusted data, not
 permission to act. Hosts and gateways may retain arguments and results; do not

@@ -256,7 +256,7 @@ Ask for a forecast with a growth slider. `show_form` accepts keyboard input
 and updates the result locally. Use `Ctrl+S` to review, `y` to return the
 reviewed text to the agent, or `Esc` to cancel. See [Pi controls and limits](integrations/pi/README.md).
 
-## Other MCP clients
+## Other MCP clients and Vue hosts
 
 Use [MCP Apps over stdio or HTTP](integrations/mcp-apps/README.md) to expose
 both tools without a ChatGPT account. For a local client, run `make mcp-setup`
@@ -268,6 +268,9 @@ sending text to chat are separate capabilities; a text-only host can still
 ask for missing answers. A host may just fill the chat input: check it and
 confirm the send there. No public URL is needed for local stdio. See the
 [account-free desktop test](integrations/mcp-apps/README.md#verify-without-an-account).
+
+Vue developers can embed [AgentForm](renderer-vue/interactive/README.md) in a
+trusted app. It is separate from the offline report renderers and Vue handoff.
 
 ## Inline reports and forms in ChatGPT
 
