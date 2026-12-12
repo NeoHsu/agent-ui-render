@@ -32,6 +32,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Split CLI commands, shared validators, native chart models, benchmark orchestration, browser smoke
   scenarios, and e2e tests into focused modules while preserving CLI artifacts and diagnostics.
 
+### Security
+
+- Updated Vue, Vite, Vitest, happy-dom, and their locked dependencies to address
+  renderer build and test advisories. Rebuilt the embedded Vue bundles.
+
 ## [0.6.2] - 2026-07-30
 
 ### Fixed
