@@ -2,6 +2,8 @@
 /node_modules
 /renderer-vue/node_modules
 /integrations/pi/node_modules
+/integrations/chatgpt/node_modules
+/integrations/mcp-apps/node_modules
 /.pi/
 __pycache__/
 *.pyc

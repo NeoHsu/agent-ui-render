@@ -170,6 +170,8 @@ jobs:
         run: go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
       - name: Test Pi reports and forms against Rust and Pi terminal components
         run: make pi-host-test
+      - name: Test MCP Apps HTTP, stdio, ChatGPT compatibility and the sandboxed widget
+        run: make mcp-smoke
       - name: Validate repository contracts
         run: |
           ./scripts/check-workflows.sh

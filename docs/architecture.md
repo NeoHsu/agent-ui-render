@@ -124,6 +124,19 @@ local calculations and review text. Hosts own draft lifetime and delivery:
 
 - `integrations/pi/` draws native terminal charts and edits forms in the Pi
   editor slot. Only confirmation resolves the tool with answers.
+- `integrations/mcp-apps/` serves one hashed UI resource over stdio or HTTP.
+  Its widget reads tool results and checks messaging capabilities at runtime.
+  The generated stdio config pins `AGENT_UI_RENDER_CLI` to the matching
+  binary, independent of the client's `PATH`. HTTP origin checks are separate
+  from sandbox identity: `integrations/chatgpt/` adds the ChatGPT template
+  alias and optional widget domain; standard MCP Apps omit that domain.
+- `integrations/web/` provides DOM controls and SVG charts without a host SDK.
+  The MCP widget uses those controls. They are not imported by `renderer-vue/src` or shipped in the
+  HTML, static HTML or Vue source handoff.
+
+See [MCP client setup and host acceptance](../integrations/mcp-apps/README.md)
+and the [form security boundary](security-model.md#optional-conversation-forms).
+
 ## Repository map
 
 ```text
